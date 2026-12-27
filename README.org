@@ -1,0 +1,91 @@
+
+
+* I have a small python project in $HOME/software/ai/agents/benchmark-in-code/RayCodes_ai_benchmark/. Show steps to use uv to create a virtual environment and install packages named llama_cpp and openai into the environment.
+
+Answer from https://www.perplexity.ai/session/967182e1-53ff-452c-8492-e7334ebe8871
+
+** The PyPI package is called llama-cpp-python. You import it as llama_cpp, but there is no PyPI package named llama_cpp, so install llama-cpp-python. The openai package is named the same on PyPI and in code.
+
+Option A: uv project workflow (recommended)
+
+This records the dependencies in pyproject.toml and a lockfile.
+
+bash
+#+begin_src bash
+cd $HOME/software/ai/agents/benchmark-in-code/RayCodes_ai_benchmark
+
+# Turn the existing folder into a uv project (creates pyproject.toml)
+uv init --bare
+
+# Create .venv and install both packages, recording them as dependencies
+uv add llama-cpp-python openai
+
+# Run code inside the environment, with no activation needed
+uv run python your_script.py
+
+# 'uv add package' creates the .venv if it's missing, installs the packages into it, 
+#   and writes them to pyproject.toml 
+# 'uv run python script.py' uses the project's .venv, so you don't need to activate it 
+# 'uv sync ??' executed on another machine, recreates the environment from the lock 
+
+#+end_src
+
+If the folder already has a requirements.txt, import it with uv add -r requirements.txt 
+.
+
+I will use Option A. Can you describe the role of pyproject.toml and requirements.txt with simple sample files?
+
+pyproject.toml declares what your project needs. requirements.txt is an older, flat list of packages to install. With uv, you only need pyproject.toml and the lockfile.
+
+pyproject.toml
+
+This is the project's metadata and dependency declaration. It replaces setup.py, setup.cfg, and requirements.txt 
+. uv init creates it, and uv add edits it for you. After your uv add llama-cpp-python openai, it will look roughly like this (the version numbers are illustrative):
+
+#+begin_src toml
+[project]
+name = "raycodes-ai-benchmark"
+version = "0.1.0"
+description = "Benchmark for AI agents"
+requires-python = ">=3.12"
+dependencies = [
+    "llama-cpp-python>=0.3.38",
+    "openai>=1.0.0",
+]
+#+end_src
+
+[project] holds the name, version, and the Python versions the project supports.
+
+dependencies lists the packages you asked for, with loose version constraints.
+
+Some setups also include a [build-system] table, which uv init adds for packaged projects 
+.
+
+uv.lock
+
+pyproject.toml says what the project needs. uv.lock records exactly what was resolved from those requirements. .venv is where the packages are actually installed 
+. Commit pyproject.toml and uv.lock to git, and leave .venv out. Anyone can then run uv sync to rebuild the same environment 
+.
+
+requirements.txt
+
+This is a plain list of packages, one per line, and pip install -r requirements.txt installs it. It carries no project metadata. A typical one looks like this:
+
+text
+#+begin_src
+llama-cpp-python==0.3.38
+openai==1.54.0
+#+end_src
+Pinned versions (==) make a list reproducible, but you maintain it by hand or with pip freeze.
+
+How they relate in your project
+In your Option A workflow, you don't need a requirements.txt. pyproject.toml and uv.lock do the job.
+
+If you ever need one for a tool that expects it, such as some Docker setups, you can generate it from the project.
+
+Going the other way, uv add -r requirements.txt imports an existing file into pyproject.toml 
+.
+
+Use uv add rather than uv pip install to install packages, because only uv add records them in pyproject.toml 
+.
+

@@ -1,4 +1,4 @@
-"""Meta Muse Glimmer 1.5 — 3-Workflow Production Pipeline."""
+"""Gwen — 3-Workflow Production Pipeline."""
 
 from __future__ import annotations
 
@@ -15,21 +15,24 @@ INPUTS_DIR = ROOT / "inputs"
 OUTPUTS_DIR = ROOT / "outputs"
 REPORT_PATH = OUTPUTS_DIR / "generation_benchmark_report.md"
 
-GGUF_PATH = ROOT / os.getenv("MUSE_GGUF_PATH", "models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-Q4_K_M.gguf")
-N_CTX = int(os.getenv("MUSE_CTX", "8192"))
-N_GPU_LAYERS = int(os.getenv("MUSE_GPU_LAYERS", "-1"))
+# mz GGUF_PATH = ROOT / os.getenv("ENGINE_GGUF_PATH", "models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-Q4_K_M.gguf")
+GGUF_PATH = ROOT / os.getenv("ENGINE_GGUF_PATH", "models/bartowski/Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf")
 
-API_BASE = os.getenv("MUSE_API_BASE", "").strip()
-API_KEY = os.getenv("MUSE_API_KEY", "local-dev-key")
-MODEL_ID = os.getenv("MUSE_MODEL_ID", "meta-models/Muse-Glimmer-1.5-30B")
-REASONING_EFFORT = os.getenv("MUSE_REASONING_EFFORT", "medium")
+N_CTX = int(os.getenv("ENGINE_CTX", "9384"))
+N_GPU_LAYERS = int(os.getenv("ENGINE_GPU_LAYERS", "-1"))
+
+API_BASE = os.getenv("ENGINE_API_BASE", "http://127.0.0.1:4101/v1").strip()
+API_KEY = os.getenv("ENGINE_API_KEY", "local-dev-key")
+# mz MODEL_ID = os.getenv("ENGINE_MODEL_ID", "meta-models/Muse-Glimmer-1.5-30B")
+MODEL_ID = os.getenv("ENGINE_MODEL_ID", "qwen-2.5-coder-3b") # "qwen36-UD-IQ2_XXS") # qwen36??
+REASONING_EFFORT = os.getenv("ENGINE_REASONING_EFFORT", "off")
 
 
 def verify_runtime() -> tuple[str, object]:
     """Initialize local GGUF via llama.cpp or optional OpenAI-compatible endpoint."""
     if API_BASE:
-        if "1.5" not in MODEL_ID and "glimmer_1_5" not in MODEL_ID:
-            raise RuntimeError(f"Unexpected model ID '{MODEL_ID}'. Expected Muse Glimmer 1.5.")
+        if "qwen36-UD-IQ2_XXS" not in MODEL_ID and "qwen-2.5-coder-3b" not in MODEL_ID:
+            raise RuntimeError(f"Unexpected model ID '{MODEL_ID}'. Expected one of default llama / strata models")
         client = OpenAI(base_url=API_BASE, api_key=API_KEY)
         client.models.list()
         return "openai", client
@@ -39,8 +42,10 @@ def verify_runtime() -> tuple[str, object]:
             f"Valid GGUF weights not found at {GGUF_PATH}. "
             "Run the 'hf download' command in README.md first."
         )
-    llm = Llama(model_path=str(GGUF_PATH), n_ctx=N_CTX, n_gpu_layers=N_GPU_LAYERS, verbose=False)
-    return "gguf", llm
+    llm = Llama(model_path=str(GGUF_PATH), n_ctx=N_CTX, n_gpu_layers=N_GPU_LAYERS, port=4101, verbose=True)
+    # mz: ori return "gguf", llm
+    # return "openai", llm
+    return "openai", llm
 
 
 def strip_code_fences(text: str) -> str:
@@ -48,7 +53,7 @@ def strip_code_fences(text: str) -> str:
     match = re.search(r"```(?:html)?\s*(<!DOCTYPE html.*?)```", text, re.DOTALL | re.IGNORECASE)
     return match.group(1).strip() if match else text.strip()
 
-
+API_BASE
 def run_completion(runtime: tuple[str, object], prompt: str, context_text: str) -> tuple[str, int, float]:
     """Execute one dynamic model request and return (text, completion_tokens, seconds)."""
     mode, engine = runtime
@@ -145,8 +150,8 @@ def update_benchmark_report(results: list[dict]) -> None:
 
 
 TASKS = [
-    task_1_developer_dashboard,
-    task_2_screenshot_to_code,
+    #task_1_developer_dashboard,
+    #task_2_screenshot_to_code,
     task_3_finance_dashboard,
 ]
 

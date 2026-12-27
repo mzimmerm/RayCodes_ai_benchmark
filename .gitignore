@@ -1,8 +1,9 @@
-assets/
-models/
+models
+models-llama
+models-strata
 .venv/
 __pycache__/
 *.pyc
 *.log
-.env
+
 
