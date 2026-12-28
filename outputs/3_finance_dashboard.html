@@ -27,21 +27,28 @@
         }
         .search-input {
             padding: 8px;
-            width: 300px;
+            width: 100%;
+            box-sizing: border-box;
         }
-        .export-btn {
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+        }
+        .action-button {
             padding: 8px 16px;
-            background-color: #007BFF;
+            background-color: #4CAF50;
             color: white;
             border: none;
             cursor: pointer;
         }
-        .export-btn:hover {
-            background-color: #0056b3;
+        .action-button:hover {
+            background-color: #45a049;
         }
-        .recurring-subscription {
-            background-color: #f8d7da;
-            color: red;
+        .export-btn {
+            background-color: #e74c3c;
+        }
+        .export-btn:hover {
+            background-color: #c0392b;
         }
     </style>
 </head>
@@ -52,7 +59,6 @@
     <div class="filter-container">
         <input type="text" id="searchInput" placeholder="Search by date, merchant, or category">
         <button onclick="filterTable()">Filter</button>
-        <button onclick="exportCSV()">Export to CSV</button>
     </div>
 
     <table id="financeTable">
@@ -65,6 +71,7 @@
                 <th>Type</th>
                 <th>Account</th>
                 <th>Notes</th>
+                <th>Action</th>
             </tr>
         </thead>
         <tbody id="financeTableBody">
@@ -72,67 +79,90 @@
         </tbody>
     </table>
 
+    <div class="action-buttons">
+        <button onclick="exportCSV()">Export to CSV</button>
+    </div>
+
     <script>
-        const csvData = `date,merchant,category,amount,type,account,notes
-2026-01-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
-2026-01-04,Shell Station,Transport,58.60,debit,Credit Card,Fuel fill-up
-... (rest of the CSV data)`;
+        const data = [
+            // Your CSV data goes here
+        ];
 
-        const financeTableBody = document.getElementById('financeTableBody');
+        function loadTable() {
+            const tableBody = document.getElementById('financeTableBody');
+            tableBody.innerHTML = '';
 
-        function insertData() {
-            const rows = csvData.split('\n');
-            rows.shift(); // Remove the header row
+            data.forEach(item => {
+                const date = new Date(item.Date);
+                const formattedDate = date.toLocaleDateString();
 
-            rows.forEach(row => {
-                const [date, merchant, category, amount, type, account, notes] = row.split(',');
-                const isRecurringSubscription = category === 'Travel' && type === 'debit';
-
-                const rowElement = document.createElement('tr');
-                rowElement.innerHTML = `
-                    <td>${date}</td>
-                    <td>${merchant}</td>
-                    <td>${category}</td>
-                    <td>${amount}</td>
-                    <td>${type}</td>
-                    <td>${account}</td>
-                    <td>${notes}</td>
-                `;
-
-                if (isRecurringSubscription) {
-                    rowElement.classList.add('recurring-subscription');
+                if (formattedDate.includes(document.getElementById('searchInput').value)) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${formattedDate}</td>
+                        <td>${item.Merchant}</td>
+                        <td>${item.Category}</td>
+                        <td>${item.Amount}</td>
+                        <td>${item.Type}</td>
+                        <td>${item.Account}</td>
+                        <td>${item.Notes}</td>
+                        <td>
+                            <button onclick="handleAction('${item.Date}', '${item.Merchant}', '${item.Category}', '${item.Amount}', '${item.Type}', '${item.Account}', '${item.Notes}')">Action</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
                 }
-
-                financeTableBody.appendChild(rowElement);
             });
         }
 
         function filterTable() {
-            const searchInput = document.getElementById('searchInput').value.toLowerCase();
-            const rows = financeTableBody.querySelectorAll('tr');
+            const searchInput = document.getElementById('searchInput').value;
+            const tableBody = document.getElementById('financeTableBody');
+            tableBody.innerHTML = '';
 
-            rows.forEach(row => {
-                const cells = row.querySelectorAll('td');
-                const isMatch = cells[0].textContent.toLowerCase().includes(searchInput) ||
-                               cells[1].textContent.toLowerCase().includes(searchInput) ||
-                               cells[2].textContent.toLowerCase().includes(searchInput);
+            data.forEach(item => {
+                const date = new Date(item.Date);
+                const formattedDate = date.toLocaleDateString();
 
-                if (isMatch) {
-                    row.style.display = 'table-row';
-                } else {
-                    row.style.display = 'none';
+                if (formattedDate.includes(searchInput) || item.Merchant.includes(searchInput) || item.Category.includes(searchInput)) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${formattedDate}</td>
+                        <td>${item.Merchant}</td>
+                        <td>${item.Category}</td>
+                        <td>${item.Amount}</td>
+                        <td>${item.Type}</td>
+                        <td>${item.Account}</td>
+                        <td>${item.Notes}</td>
+                        <td>
+                            <button onclick="handleAction('${item.Date}', '${item.Merchant}', '${item.Category}', '${item.Amount}', '${item.Type}', '${item.Account}', '${item.Notes}')">Action</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
                 }
             });
         }
 
-        function exportCSV() {
-            const rows = financeTableBody.querySelectorAll('tr');
-            const csvData = rows.map(row => {
-                const cells = row.querySelectorAll('td');
-                return cells.map(cell => cell.textContent).join(',');
-            }).join('\n');
+        function handleAction(date, merchant, category, amount, type, account, notes) {
+            // Handle action logic here
+            alert(`Action performed on ${date} by ${merchant}`);
+        }
 
-            const blob = new Blob([csvData], { type: 'text/csv' });
+        function exportCSV() {
+            const table = document.getElementById('financeTable');
+            const rows = table.getElementsByTagName('tr');
+            const csvData = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName('td');
+                const rowData = [];
+                for (let j = 0; j < cells.length; j++) {
+                    rowData.push(cells[j].innerText);
+                }
+                csvData.push(rowData.join(','));
+            }
+
+            const blob = new Blob([csvData.join('\n')], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -140,8 +170,6 @@
             a.click();
         }
 
-        insertData();
+        loadTable();
     </script>
-
 </body>
-</html>

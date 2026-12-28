@@ -48,7 +48,7 @@ All generated HTML deliverables and throughput timings are saved directly into `
 
 ### Optional: Remote OpenAI-Compatible Endpoint (Muse Inference / vLLM)
 
-If you prefer serving on a remote NVIDIA GPU host instead of loading the local GGUF directly, start `muse-inference serve` or `vllm serve meta-models/Muse-Glimmer-1.5-30B` and set `ENGINE_API_BASE=http://<your-gpu-host>:8000/v1` in `.env` (always verify the model ID is `1.5-30B`, not the older `Muse-Glimmer-30B` 1.0 checkpoint).
+If you prefer serving on a remote NVIDIA GPU host instead of loading the local GGUF directly, start `muse-inference serve` or `vllm serve meta-models/Muse-Glimmer-1.5-30B` and set `EXTERNAL_SERVER_API_BASE=http://<your-gpu-host>:8000/v1` in `.env` (always verify the model ID is `1.5-30B`, not the older `Muse-Glimmer-30B` 1.0 checkpoint).
 
 ## Practical Use Cases
 

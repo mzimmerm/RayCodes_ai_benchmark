@@ -1,23 +1,80 @@
+* About project
+
+- Fork from https://github.com/47thtechcorner/RayCodes_MuseGlimmer15
+- License: ![License](https://img.shields.io/badge/License-Apache%202.0-10B981)
+
+Purpose: Run several benchmarks of open-weight small Gwen models in ik_llama and mini_strata on 4GB GTX 1065 card.
+
+** 📊 Test Workflows
+
+| Workflow                     | Capability Tested                                  | Input Artifact                                       | Expected Deliverable                                       |
+| :---                         | :---                                               | :---                                                 | :---                                                       |
+| Developer Dashboard Builder  | Finishes broken app shells with working controls   | Starter analytics dashboard page with empty sections | Interactive dark dashboard with live filters and charts    |
+| Wireframe to Working Website | Reads layout structure and rebuilds clean frontend | Cloud hosting landing page wireframe design          | Responsive web page with comparison toggle                 |
+| Personal Finance Leak Finder | Validates spending rows and spots recurring costs  | Yearly bank statement with 271 transactions          | Live finance dashboard with subscription savings simulator |
+
+All generated HTML deliverables and throughput timings are saved directly into `outputs/` alongside `outputs/generation_benchmark_report.md`.
+
+* Methods: Run model embedded or in external model server (llama, strata etc)
+
+** Run model embedded (in Llama class) in the same Python process which runs the benchmark
+
+In this situation, the code does create the embedded ~LLama~ instance and LLama.cpp - like runtime.  Requests are sent to the embedded instance by sending message
+#+BEGIN_SRC python
+  response = embedded_llama.create_chat_completion(messages=messages, temperature=0.2, max_tokens=4096)
+#+END_SRC
+
+** Run model in external model server such as Llama or Strata
+
+In this situation, the code does not create the ~LLama~ instance. Instead, it does create instance of ~OpenAI~ 'openai_client'. Requests are sent to the external model server by sending message
+#+BEGIN_SRC python
+  response = openai_client.chat.completions.create( gguf_path, messages, flags )
+#+END_SRC
 
 
-* I have a small python project in $HOME/software/ai/agents/benchmark-in-code/RayCodes_ai_benchmark/. Show steps to use uv to create a virtual environment and install packages named llama_cpp and openai into the environment.
+* Setup project - venv, uv
 
-Answer from https://www.perplexity.ai/session/967182e1-53ff-452c-8492-e7334ebe8871
+This section describes:
 
-** The PyPI package is called llama-cpp-python. You import it as llama_cpp, but there is no PyPI package named llama_cpp, so install llama-cpp-python. The openai package is named the same on PyPI and in code.
+ - How to download models
+ - How to setup a python project in this directory. It shows steps to use ~uv~ to create a virtual environment and install packages llama_cpp and openai into the environment.
 
-Option A: uv project workflow (recommended)
+** Model download
 
-This records the dependencies in pyproject.toml and a lockfile.
+If you run the model embedded, see [[Run model embedded]], you have to
 
-bash
+1) Download the model (or model of your choice)
+
+  #+begin_src bash
+    uvx hf download  bartowski/Qwen2.5-Coder-3B-Instruct-GGUF Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf --local-dir models
+  #+end_src
+
+ 2) If you downloaded a model of your choice also need to modify references to ~bartowski/Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf~ and aliases such as
+
+
+Setup summary : see https://www.perplexity.ai/session/967182e1-53ff-452c-8492-e7334ebe8871
+
+
+** Create a ~uv~ project - workflow (recommended, newer than pip-style project)
+
+*uv style project*
+
+- creates .venv during adding dependencies
+- records package dependencies in pyproject.toml and a lockfile.
+- keeps dependencies in per-user cache, so multiple project using the same package, the package is not stored repeatedly.
+
+Steps to convert a directory with python source to a *uv style project*:
+
 #+begin_src bash
 cd $HOME/software/ai/agents/benchmark-in-code/RayCodes_ai_benchmark
 
 # Turn the existing folder into a uv project (creates pyproject.toml)
 uv init --bare
 
-# Create .venv and install both packages, recording them as dependencies
+# Create .venv and install packages needed by the code in project,
+# and record them as dependencies in =pyproject.toml=
+# The PyPI package im,prted as llama_cpp is called llama-cpp-python
+# The openai package is named the same on PyPI and in code.
 uv add llama-cpp-python openai
 
 # Run code inside the environment, with no activation needed
@@ -30,18 +87,17 @@ uv run python your_script.py
 
 #+end_src
 
-If the folder already has a requirements.txt, import it with uv add -r requirements.txt 
-.
+- If the folder already has a requirements.txt, import it with 'uv add -r requirements.txt'
+- Use ~uv add~ rather than ~uv pip install~ to install packages, because only uv add records them in pyproject.toml.
 
-I will use Option A. Can you describe the role of pyproject.toml and requirements.txt with simple sample files?
 
-pyproject.toml declares what your project needs. requirements.txt is an older, flat list of packages to install. With uv, you only need pyproject.toml and the lockfile.
+*** Role of pyproject.toml, uv.lock, requirements.txt
 
-pyproject.toml
+- =requirements.txt= : is an older, flat list of packages to install. With uv, you only need pyproject.toml and the lockfile.
+- =uv.lock= : pyproject.toml says what the project needs. uv.lock records exactly what was resolved from those requirements. .venv is where the packages are actually installed. Commit pyproject.toml and uv.lock to git, and leave .venv out. Anyone can then run uv sync to rebuild the same environment.
+- =pyproject.toml= : is the project's metadata and dependency declaration. It replaces setup.py, setup.cfg, and requirements.txt. uv init creates it, and uv add edits it for you. After your uv add llama-cpp-python openai, it will look roughly like this:
 
-This is the project's metadata and dependency declaration. It replaces setup.py, setup.cfg, and requirements.txt 
-. uv init creates it, and uv add edits it for you. After your uv add llama-cpp-python openai, it will look roughly like this (the version numbers are illustrative):
-
+#+name: pyproject.toml
 #+begin_src toml
 [project]
 name = "raycodes-ai-benchmark"
@@ -59,33 +115,22 @@ dependencies = [
 dependencies lists the packages you asked for, with loose version constraints.
 
 Some setups also include a [build-system] table, which uv init adds for packaged projects 
-.
 
-uv.lock
+=requirements.txt= is a plain list of packages, one per line, and pip install -r requirements.txt installs it. It carries no project metadata. A typical one looks like this:
 
-pyproject.toml says what the project needs. uv.lock records exactly what was resolved from those requirements. .venv is where the packages are actually installed 
-. Commit pyproject.toml and uv.lock to git, and leave .venv out. Anyone can then run uv sync to rebuild the same environment 
-.
-
-requirements.txt
-
-This is a plain list of packages, one per line, and pip install -r requirements.txt installs it. It carries no project metadata. A typical one looks like this:
-
-text
+#+name: requirements.txt
 #+begin_src
 llama-cpp-python==0.3.38
 openai==1.54.0
 #+end_src
+
 Pinned versions (==) make a list reproducible, but you maintain it by hand or with pip freeze.
 
-How they relate in your project
+*** How requirements.txt and pyproject.tomo relate in your project?
 In your Option A workflow, you don't need a requirements.txt. pyproject.toml and uv.lock do the job.
 
 If you ever need one for a tool that expects it, such as some Docker setups, you can generate it from the project.
 
-Going the other way, uv add -r requirements.txt imports an existing file into pyproject.toml 
-.
+Going the other way, uv add -r requirements.txt imports an existing file into pyproject.toml,
 
-Use uv add rather than uv pip install to install packages, because only uv add records them in pyproject.toml 
-.
 
