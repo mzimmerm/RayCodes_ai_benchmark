@@ -64,6 +64,13 @@ uv init --bare
 # The PyPI package im,prted as llama_cpp is called llama-cpp-python
 # The openai package is named the same on PyPI and in code.
 uv add llama-cpp-python openai dotenv huggingface
+# to force llama-cpp-python to use GPU, do this
+uv pip install llama-cpp-python --no-binary=llama-cpp-python --force-reinstall --no-cache-dir -v -C cmake.args=-DGGML_CUDA=on,-DCMAKE_CUDA_ARCHITECTURES=75
+# With verbose=True, the load log should include ggml_cuda_init: found 1 CUDA devices
+
+# The log should also show a line like offloaded 33/33 layers to GPU. If it shows 0 layers, the build is still CPU-only or n_gpu_layers is 0
+
+# You can also run llama_cpp.llama_print_system_info() and look for the CUDA backend
 
 # Run code inside the environment, with no activation needed
 uv run python your_script.py

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Dashboard | 2026 Analysis</title>
+    <style>
+        :root {
+            --bg-body: #f4f7f6;
+            --bg-card: #ffffff;
+            --text-main: #333;
+            --text-muted: #666;
+            --primary: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: var(--bg-body); color: var(--text-main); padding: 20px; line-height: 1.5; }
+
+        .container { max-width: 1400px; margin: 0 auto; display: grid; gap: 20px; grid-template-columns: repeat(12, 1fr); }
+        
+        /* Header */
+        header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h1 { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .controls { display: flex; gap: 10px; }
+
+        /* Cards */
+        .card { background: var(--bg-card); border-radius: 8px; padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        
+        /* Dashboard Grid Layout */
+        .kpi-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+        .kpi-card { text-align: center; padding: 15px; border-radius: 8px; color: white; }
+        .kpi-val { font-size: 1.8rem; font-weight: bold; display: block; margin-bottom: 5px; }
+        .kpi-label { font-size: 0.9rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Main Sections */
+        .section-title { grid-column: 1 / -1; font-size: 1.25rem; margin-top: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        
+        .col-left { grid-column: span 8; }
+        .col-right { grid-column: span 4; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background-color: #f8fafc; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+        tr:hover { background-color: #f9fafb; }
+        
+        .amount-debit { color: var(--text-main); }
+        .amount-credit { color: var(--success); font-weight: bold; }
+        .flagged { border-left: 4px solid var(--warning); }
+
+        /* Subscription Simulator */
+        .sub-item { background: #f8fafc; padding: 15px; margin-bottom: 10px; border-radius: 6px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .sub-info h4 { font-size: 1rem; margin-bottom: 2px; }
+        .sub-info p { font-size: 0.85rem; color: var(--text-muted); }
+        .sim-controls { display: flex; gap: 5px; align-items: center; }
+        
+        button { cursor: pointer; padding: 6px 12px; border-radius: 4px; border: none; font-size: 0.8rem; font-weight: 600; transition: opacity 0.2s; }
+        button:hover { opacity: 0.9; }
+        .btn-keep { background-color: var(--success); color: white; }
+        .btn-cancel { background-color: var(--danger); color: white; }
+        .btn-export { background-color: var(--primary); color: white; padding: 8px 16px; }
+
+        /* Search */
+        input[type="text"] { padding: 8px; border: 1px solid var(--border); border-radius: 4px; width: 250px; }
+
+        /* Utility */
+        .hidden { display: none; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .badge-sub { background-color: #dbeafe; color: #1e40af; }
+        .badge-credit { background-color: #d1fae5; color: #065f46; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .col-left, .col-right { grid-column: 1 / -1; }
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Finance Dashboard</h1>
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search merchant or notes...">
+            <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+        </div>
+    </header>
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+        <div class="kpi-card" style="background-color: var(--primary);">
+            <span class="kpi-val" id="totalSpent">$0.00</span>
+            <span class="kpi-label">Net Spend (Debits)</span>
+        </div>
+        <div class="kpi-card" style="background-color: var(--success);">
+            <span class="kpi-val" id="totalRefunds">$0.00</span>
+            <span class="kpi-label">Total Refunds/Credits</span>
+        </div>
+        <div class="kpi-card" style="background-color: var(--warning);">
+            <span class="kpi-val" id="subscriptionCost">$0.00</span>
+            <span class="kpi-label">Monthly Subscriptions</span>
+        </div>
+        <div class="kpi-card" style="background-color: #4b5563;">
+            <span class="kpi-val" id="unusualCount">0</span>
+            <span class="kpi-label">Unusual Expenses Flagged</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="section-title">Transaction History & Analysis</div>
+
+    <div class="col-left">
+        <div class="card" style="max-height: 600px; overflow-y: auto;">
+            <table id="mainTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('date')">Date</th>
+                        <th onclick="sortTable('merchant')">Merchant</th>
+                        <th onclick="sortTable('category')">Category</th>
+                        <th onclick="sortTable('amount')">Amount</th>
+                        <th>Type</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-right">
+        <!-- Subscription Simulator -->
+        <div class="card">
+            <h3 style="margin-bottom: 15px;">Subscription Simulator</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                Detects recurring monthly charges. Use controls to simulate "Cancel" (remove from future) or "Keep".
+            </p>
+            <div id="subList">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+
+        <!-- Unusual Expenses -->
+        <div class="card">
+            <h3 style="margin-bottom: 15px;">Unusual Expenses</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                Flagged based on high value or category spikes (e.g., Travel, Shopping).
+            </p>
+            <div id="unusualList">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- 1. DATA SOURCE ---
+    const rawCSV = `date,merchant,category,amount,type,account,notes
+2026-01-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-01-04,Shell Station,Transport,58.60,debit,Credit Card,Fuel fill-up
+2026-01-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-01-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-01-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-01-12,Blue Bottle Coffee,Dining,9.59,debit,Credit Card,Coffee run
+2026-01-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-01-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-01-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-01-17,CVS Pharmacy,Health,31.67,debit,Debit Card,Pharmacy pickup
+2026-01-18,Blue Bottle Coffee,Dining,9.80,debit,Credit Card,Coffee run
+2026-01-19,CVS Pharmacy,Health,11.01,debit,Debit Card,Pharmacy pickup
+2026-01-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-01-22,City Power & Light,Utilities,119.62,debit,Checking,Monthly electric bill
+2026-01-22,Blue Bottle Coffee,Dining,10.14,debit,Credit Card,Coffee run
+2026-01-22,Trader Joes,Groceries,75.63,debit,Debit Card,Produce and pantry
+2026-01-26,Shell Station,Transport,45.23,debit,Credit Card,Fuel fill-up
+2026-01-28,Trader Joes,Groceries,41.78,debit,Debit Card,Produce and pantry
+2026-01-28,Shell Station,Transport,35.98,debit,Credit Card,Fuel fill-up
+2026-02-01,Amazon Marketplace,Shopping,61.34,debit,Credit Card,Household supplies
+2026-02-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-02-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-02-07,AMC Theatres,Entertainment,35.28,debit,Credit Card,Movie tickets
+2026-02-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-02-08,Shell Station,Transport,41.98,debit,Credit Card,Fuel fill-up
+2026-02-09,Amazon Marketplace,Shopping,42.50,credit,Credit Card,Returned USB-C hub
+2026-02-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-02-11,Whole Foods,Groceries,99.71,debit,Debit Card,Weekly groceries
+2026-02-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-02-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-02-14,Uber,Transport,18.61,debit,Credit Card,City ride
+2026-02-15,CVS Pharmacy,Health,12.23,debit,Debit Card,Pharmacy pickup
+2026-02-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-02-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-02-22,City Power & Light,Utilities,80.11,debit,Checking,Monthly electric bill
+2026-02-22,Blue Bottle Coffee,Dining,7.92,debit,Credit Card,Coffee run
+2026-02-22,Shell Station,Transport,51.45,debit,Credit Card,Fuel fill-up
+2026-02-25,CVS Pharmacy,Health,34.27,debit,Debit Card,Pharmacy pickup
+2026-02-25,Uber,Transport,16.03,debit,Credit Card,City ride
+2026-02-28,Blue Bottle Coffee,Dining,10.70,debit,Credit Card,Coffee run
+2026-03-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-03-02,Local Ramen House,Dining,27.48,debit,Credit Card,Dinner
+2026-03-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-03-07,Shell Station,Transport,36.86,debit,Credit Card,Fuel fill-up
+2026-03-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-03-09,CVS Pharmacy,Health,37.79,debit,Debit Card,Pharmacy pickup
+2026-03-09,Amazon Marketplace,Shopping,34.24,debit,Credit Card,Household supplies
+2026-03-09,Trader Joes,Groceries,88.94,debit,Debit Card,Produce and pantry
+2026-03-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-03-12,Chipotle,Dining,19.55,debit,Credit Card,Lunch order
+2026-03-13,Whole Foods,Groceries,136.63,debit,Debit Card,Weekly groceries
+2026-03-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-03-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-03-14,Whole Foods,Groceries,61.68,debit,Debit Card,Weekly groceries
+2026-03-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-03-17,Amazon Marketplace,Shopping,22.64,debit,Credit Card,Household supplies
+2026-03-17,Trader Joes,Groceries,87.71,debit,Debit Card,Produce and pantry
+2026-03-18,Blue Bottle Coffee,Dining,6.48,debit,Credit Card,Coffee run
+2026-03-19,JetBrains All Products Annual,Cloud & Dev,289.00,debit,Business Card,Annual IDE renewal spike
+2026-03-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-03-20,AMC Theatres,Entertainment,22.62,debit,Credit Card,Movie tickets
+2026-03-22,City Power & Light,Utilities,96.18,debit,Checking,Monthly electric bill
+2026-03-22,Amazon Marketplace,Shopping,85.12,debit,Credit Card,Household supplies
+2026-03-23,Uber,Transport,18.83,debit,Credit Card,City ride
+2026-03-24,AMC Theatres,Entertainment,28.68,debit,Credit Card,Movie tickets
+2026-03-26,Uber,Transport,24.72,debit,Credit Card,City ride
+2026-04-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-04-04,Trader Joes,Groceries,74.17,debit,Debit Card,Produce and pantry
+2026-04-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-04-05,Whole Foods,Groceries,49.30,debit,Debit Card,Weekly groceries
+2026-04-06,Uber,Transport,22.17,debit,Credit Card,City ride
+2026-04-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-04-08,Whole Foods,Groceries,106.38,debit,Debit Card,Weekly groceries
+2026-04-09,Amazon Marketplace,Shopping,31.64,debit,Credit Card,Household supplies
+2026-04-09,Whole Foods,Groceries,110.92,debit,Debit Card,Weekly groceries
+2026-04-09,Amazon Marketplace,Shopping,21.66,debit,Credit Card,Household supplies
+2026-04-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-04-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-04-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-04-14,Uber,Transport,26.58,debit,Credit Card,City ride
+2026-04-14,AMC Theatres,Entertainment,29.35,debit,Credit Card,Movie tickets
+2026-04-15,Target,Groceries,18.20,credit,Debit Card,Damaged item refund
+2026-04-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-04-17,Amazon Marketplace,Shopping,73.94,debit,Credit Card,Household supplies
+2026-04-18,Amazon Marketplace,Shopping,26.23,debit,Credit Card,Household supplies
+2026-04-19,Blue Bottle Coffee,Dining,5.54,debit,Credit Card,Coffee run
+2026-04-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-04-22,City Power & Light,Utilities,92.85,debit,Checking,Monthly electric bill
+2026-04-22,Shell Station,Transport,40.68,debit,Credit Card,Fuel fill-up
+2026-04-22,Local Ramen House,Dining,23.84,debit,Credit Card,Dinner
+2026-04-24,CVS Pharmacy,Health,26.79,debit,Debit Card,Pharmacy pickup
+2026-04-26,Amazon Marketplace,Shopping,74.95,debit,Credit Card,Household supplies
+2026-04-28,Uber,Transport,31.76,debit,Credit Card,City ride
+2026-04-28,Chipotle,Dining,25.67,debit,Credit Card,Lunch order
+2026-04-28,Trader Joes,Groceries,61.21,debit,Debit Card,Produce and pantry
+2026-05-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-05-02,Trader Joes,Groceries,70.18,debit,Debit Card,Produce and pantry
+2026-05-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-05-06,Amazon Marketplace,Shopping,56.27,debit,Credit Card,Household supplies
+2026-05-06,AMC Theatres,Entertainment,37.18,debit,Credit Card,Movie tickets
+2026-05-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-05-08,Whole Foods,Groceries,67.40,debit,Debit Card,Weekly groceries
+2026-05-08,Local Ramen House,Dining,26.73,debit,Credit Card,Dinner
+2026-05-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-05-12,CVS Pharmacy,Health,22.19,debit,Debit Card,Pharmacy pickup
+2026-05-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-05-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-05-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-05-17,Local Ramen House,Dining,35.34,debit,Credit Card,Dinner
+2026-05-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-05-21,Uber,Transport,14.75,credit,Credit Card,Fare adjustment credit
+2026-05-22,City Power & Light,Utilities,125.86,debit,Checking,Monthly electric bill
+2026-05-26,Amazon Marketplace,Shopping,36.82,debit,Credit Card,Household supplies
+2026-05-27,AMC Theatres,Entertainment,35.48,debit,Credit Card,Movie tickets
+2026-05-27,CVS Pharmacy,Health,29.10,debit,Debit Card,Pharmacy pickup
+2026-05-28,Whole Foods,Groceries,53.58,debit,Debit Card,Weekly groceries
+2026-06-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-06-02,Whole Foods,Groceries,99.33,debit,Debit Card,Weekly groceries
+2026-06-04,Local Ramen House,Dining,29.30,debit,Credit Card,Dinner
+2026-06-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-06-06,Shell Station,Transport,43.95,debit,Credit Card,Fuel fill-up
+2026-06-07,Amazon Marketplace,Shopping,44.88,debit,Credit Card,Household supplies
+2026-06-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-06-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-06-13,Local Ramen House,Dining,32.41,debit,Credit Card,Dinner
+2026-06-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-06-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-06-14,Uber,Transport,21.74,debit,Credit Card,City ride
+2026-06-15,Amazon Marketplace,Shopping,48.28,debit,Credit Card,Household supplies
+2026-06-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-06-19,Blue Bottle Coffee,Dining,9.73,debit,Credit Card,Coffee run
+2026-06-19,CVS Pharmacy,Health,13.89,debit,Debit Card,Pharmacy pickup
+2026-06-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-06-22,City Power & Light,Utilities,122.01,debit,Checking,Monthly electric bill
+2026-06-24,Shell Station,Transport,46.22,debit,Credit Card,Fuel fill-up
+2026-06-25,Chipotle,Dining,20.92,debit,Credit Card,Lunch order
+2026-06-26,Uber,Transport,29.45,debit,Credit Card,City ride
+2026-06-27,Whole Foods,Groceries,66.30,debit,Debit Card,Weekly groceries
+2026-06-30,Best Buy,Shopping,64.99,credit,Credit Card,Price match refund
+2026-07-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-07-04,Shell Station,Transport,57.73,debit,Credit Card,Fuel fill-up
+2026-07-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-07-05,Local Ramen House,Dining,29.89,debit,Credit Card,Dinner
+2026-07-07,CVS Pharmacy,Health,33.92,debit,Debit Card,Pharmacy pickup
+2026-07-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-07-09,Amazon Marketplace,Shopping,62.40,debit,Credit Card,Household supplies
+2026-07-09,CVS Pharmacy,Health,16.25,debit,Debit Card,Pharmacy pickup
+2026-07-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-07-11,Delta Airlines Roundtrip,Travel,842.50,debit,Credit Card,Conference flight booking
+2026-07-11,Local Ramen House,Dining,40.47,debit,Credit Card,Dinner
+2026-07-12,Blue Bottle Coffee,Dining,11.48,debit,Credit Card,Coffee run
+2026-07-13,AMC Theatres,Entertainment,37.91,debit,Credit Card,Movie tickets
+2026-07-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-07-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-07-16,Uber,Transport,16.61,debit,Credit Card,City ride
+2026-07-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-07-18,Whole Foods,Groceries,55.40,debit,Debit Card,Weekly groceries
+2026-07-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-07-20,Chipotle,Dining,24.96,debit,Credit Card,Lunch order
+2026-07-22,City Power & Light,Utilities,135.87,debit,Checking,Monthly electric bill
+2026-07-23,Chipotle,Dining,21.89,debit,Credit Card,Lunch order
+2026-07-27,Local Ramen House,Dining,19.15,debit,Credit Card,Dinner
+2026-08-01,Local Ramen House,Dining,43.27,debit,Credit Card,Dinner
+2026-08-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-08-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-08-05,Blue Bottle Coffee,Dining,7.28,debit,Credit Card,Coffee run
+2026-08-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-08-08,Blue Bottle Coffee,Dining,10.40,debit,Credit Card,Coffee run
+2026-08-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-08-12,Steam Store,Entertainment,29.99,credit,Credit Card,Game refund
+2026-08-12,Local Ramen House,Dining,39.33,debit,Credit Card,Dinner
+2026-08-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-08-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-08-14,Whole Foods,Groceries,64.24,debit,Debit Card,Weekly groceries
+2026-08-15,Local Ramen House,Dining,37.55,debit,Credit Card,Dinner
+2026-08-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-08-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-08-20,Trader Joes,Groceries,61.15,debit,Debit Card,Produce and pantry
+2026-08-22,City Power & Light,Utilities,84.09,debit,Checking,Monthly electric bill
+2026-08-22,CVS Pharmacy,Health,41.60,debit,Debit Card,Pharmacy pickup
+2026-08-27,CVS Pharmacy,Health,32.22,debit,Debit Card,Pharmacy pickup
+2026-09-01,AMC Theatres,Entertainment,23.13,debit,Credit Card,Movie tickets
+2026-09-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-09-03,Chipotle,Dining,12.96,debit,Credit Card,Lunch order
+2026-09-03,Chipotle,Dining,14.11,debit,Credit Card,Lunch order
+2026-09-04,DoorDash,Dining,21.40,credit,Credit Card,Missing item credit
+2026-09-04,Uber,Transport,12.81,debit,Credit Card,City ride
+2026-09-04,Uber,Transport,31.69,debit,Credit Card,City ride
+2026-09-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-09-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-09-09,CVS Pharmacy,Health,37.41,debit,Debit Card,Pharmacy pickup
+2026-09-09,Chipotle,Dining,25.07,debit,Credit Card,Lunch order
+2026-09-10,Trader Joes,Groceries,92.09,debit,Debit Card,Produce and pantry
+2026-09-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-09-11,Whole Foods,Groceries,55.73,debit,Debit Card,Weekly groceries
+2026-09-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-09-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-09-15,Trader Joes,Groceries,47.87,debit,Debit Card,Produce and pantry
+2026-09-15,Chipotle,Dining,22.41,debit,Credit Card,Lunch order
+2026-09-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-09-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-09-22,City Power & Light,Utilities,105.63,debit,Checking,Monthly electric bill
+2026-09-25,Local Ramen House,Dining,37.98,debit,Credit Card,Dinner
+2026-09-27,Whole Foods,Groceries,73.26,debit,Debit Card,Weekly groceries
+2026-09-28,CVS Pharmacy,Health,14.20,debit,Debit Card,Pharmacy pickup
+2026-10-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-10-03,Trader Joes,Groceries,78.84,debit,Debit Card,Produce and pantry
+2026-10-03,Uber,Transport,26.12,debit,Credit Card,City ride
+2026-10-04,Trader Joes,Groceries,66.41,debit,Debit Card,Produce and pantry
+2026-10-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-10-07,Shell Station,Transport,39.70,debit,Credit Card,Fuel fill-up
+2026-10-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-10-08,AMC Theatres,Entertainment,29.08,debit,Credit Card,Movie tickets
+2026-10-09,Whole Foods,Groceries,115.57,debit,Debit Card,Weekly groceries
+2026-10-09,Whole Foods,Groceries,112.87,debit,Debit Card,Weekly groceries
+2026-10-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-10-11,Amazon Marketplace,Shopping,60.72,debit,Credit Card,Household supplies
+2026-10-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-10-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-10-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-10-17,Shell Station,Transport,60.17,debit,Credit Card,Fuel fill-up
+2026-10-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-10-22,City Power & Light,Utilities,80.42,debit,Checking,Monthly electric bill
+2026-10-26,CVS Pharmacy,Health,9.26,debit,Debit Card,Pharmacy pickup
+2026-10-27,Micro Center Electronics,Shopping,619.99,debit,Credit Card,4K monitor replacement
+2026-11-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-11-04,Shell Station,Transport,55.84,debit,Credit Card,Fuel fill-up
+2026-11-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-11-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-11-09,Trader Joes,Groceries,70.98,debit,Debit Card,Produce and pantry
+2026-11-09,CVS Pharmacy,Health,24.99,debit,Debit Card,Pharmacy pickup
+2026-11-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-11-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-11-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-11-15,Chipotle,Dining,15.71,debit,Credit Card,Lunch order
+2026-11-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-11-18,Whole Foods,Groceries,12.60,credit,Debit Card,Duplicate scan refund
+2026-11-18,Whole Foods,Groceries,135.12,debit,Debit Card,Weekly groceries
+2026-11-19,Blue Bottle Coffee,Dining,9.81,debit,Credit Card,Coffee run
+2026-11-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-11-21,Shell Station,Transport,46.27,debit,Credit Card,Fuel fill-up
+2026-11-21,AMC Theatres,Entertainment,23.37,debit,Credit Card,Movie tickets
+2026-11-22,City Power & Light,Utilities,92.56,debit,Checking,Monthly electric bill
+2026-11-23,Whole Foods,Groceries,128.02,debit,Debit Card,Weekly groceries
+2026-11-28,Local Ramen House,Dining,31.14,debit,Credit Card,Dinner
+2026-11-28,Trader Joes,Groceries,78.06,debit,Debit Card,Produce and pantry
+2026-12-02,Netflix,Subscriptions,17.99,debit,Credit Card,Monthly streaming plan
+2026-12-02,Trader Joes,Groceries,35.88,debit,Debit Card,Produce and pantry
+2026-12-03,Cloudflare,Cloud & Dev,20.00,credit,Business Card,Billing credit
+2026-12-04,Uber,Transport,31.06,debit,Credit Card,City ride
+2026-12-05,Spotify Duo,Subscriptions,16.99,debit,Credit Card,Monthly music plan
+2026-12-05,CVS Pharmacy,Health,10.19,debit,Debit Card,Pharmacy pickup
+2026-12-06,Trader Joes,Groceries,50.16,debit,Debit Card,Produce and pantry
+2026-12-07,Local Ramen House,Dining,28.37,debit,Credit Card,Dinner
+2026-12-08,GitHub Copilot Pro,Subscriptions,19.00,debit,Credit Card,AI coding assistant
+2026-12-11,AWS Lightsail,Cloud & Dev,24.00,debit,Business Card,Staging server instance
+2026-12-11,Trader Joes,Groceries,47.91,debit,Debit Card,Produce and pantry
+2026-12-14,Adobe Creative Cloud,Subscriptions,59.99,debit,Credit Card,Design suite monthly
+2026-12-14,Metro Fiber Internet,Utilities,69.99,debit,Checking,Home gigabit internet
+2026-12-17,iCloud+ 2TB,Subscriptions,9.99,debit,Debit Card,Cloud backup storage
+2026-12-17,Amazon Marketplace,Shopping,19.67,debit,Credit Card,Household supplies
+2026-12-17,Uber,Transport,30.10,debit,Credit Card,City ride
+2026-12-18,Uber,Transport,16.07,debit,Credit Card,City ride
+2026-12-18,Chipotle,Dining,15.81,debit,Credit Card,Lunch order
+2026-12-19,Uber,Transport,31.65,debit,Credit Card,City ride
+2026-12-20,CityFit Gym,Health,45.00,debit,Debit Card,Monthly gym membership
+2026-12-21,Whole Foods,Groceries,66.29,debit,Debit Card,Weekly groceries
+2026-12-22,City Power & Light,Utilities,110.99,debit,Checking,Monthly electric bill
+2026-12-24,CVS Pharmacy,Health,30.84,debit,Debit Card,Pharmacy pickup
+2026-12-24,Blue Bottle Coffee,Dining,7.69,debit,Credit Card,Coffee run
+2026-12-26,Blue Bottle Coffee,Dining,7.10,debit,Credit Card,Coffee run`;
+
+    // --- 2. STATE MANAGEMENT ---
+    let transactions = [];
+    let subscriptionState = {}; // { merchantName: 'keep' | 'cancel' }
+    let sortConfig = { key: 'date', direction: 'asc' };
+
+    // --- 3. PARSING & VALIDATION ---
+    function parseCSV(csv) {
+        const rows = csv.trim().split('\n');
+        const headers = rows[0].split(',');
+        
+        return rows.slice(1).map((row, index) => {
+            const values = row.split(',');
+            if (values.length !== headers.length) {
+                console.warn("Row validation error:", row);
+                return null; // Skip invalid rows
+            }
+
+            const obj = {};
+            headers.forEach((h, i) => {
+                let val = values[i].trim();
+                if (h === 'amount') val = parseFloat(val);
+                if (h === 'date') val = new Date(val);
+                obj[h] = val;
+            });
+            return obj;
+        }).filter(r => r !== null);
+    }
+
+    // --- 4. ANALYSIS LOGIC ---
+    
+    // Detect Recurring Subscriptions (Same merchant, same amount, appearing monthly)
+    function detectSubscriptions(data) {
+        const subs = {};
+        
+        // Group by Merchant
+        const grouped = data.reduce((acc, curr) => {
+            if(curr.type !== 'debit') return acc;
+            if(!acc[curr.merchant]) acc[curr.merchant] = [];
+            acc[curr.merchant].push(curr);
+            return acc;
+        }, {});
+
+        Object.keys(grouped).forEach(merchant => {
+            const txs = grouped[merchant];
+            // Check for consistent amount and frequency (at least 3 occurrences)
+            if (txs.length >= 3) {
+                const amounts = [...new Set(txs.map(t => t.amount))];
+                if (amounts.length === 1) {
+                    subs[merchant] = {
+                        amount: txs[0].amount,
+                        frequency: 'Monthly',
+                        count: txs.length,
+                        total: txs.reduce((a,b) => a + b.amount, 0)
+                    };
+                }
+            }
+        });
+        return subs;
+    }
+
+    // Detect Unusual Expenses (High value or specific categories)
+    function detectUnusual(data) {
+        const threshold = 100; // $100
+        const unusual = data.filter(t => {
+            if (t.type === 'credit') return false;
+            if (t.amount > threshold) return true;
+            if (t.category === 'Travel') return true;
+            if (t.merchant === 'JetBrains All Products Annual') return true; // Specific spike
+            return false;
+        });
+        return unusual;
+    }
+
+    // --- 5. RENDERING ---
+
+    function formatCurrency(num) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+    }
+
+    function formatDate(date) {
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function renderDashboard() {
+        const tbody = document.getElementById('tableBody');
+        const searchVal = document.getElementById('searchInput').value.toLowerCase();
+        
+        // Filter Data
+        let filteredData = transactions.filter(t => {
+            const text = `${t.merchant} ${t.notes} ${t.category}`.toLowerCase();
+            return text.includes(searchVal);
+        });
+
+        // Sort Data
+        filteredData.sort((a, b) => {
+            const valA = a[sortConfig.key];
+            const valB = b[sortConfig.key];
+            if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
+            if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        // Render Table
+        tbody.innerHTML = filteredData.map(t => {
+            const isCredit = t.type === 'credit';
+            const amountClass = isCredit ? 'amount-credit' : 'amount-debit';
+            const amountPrefix = isCredit ? '-' : '';
+            
+            return `<tr>
+                <td>${formatDate(t.date)}</td>
+                <td><strong>${t.merchant}</strong></td>
+                <td>${t.category}</td>
+                <td class="${amountClass}">${amountPrefix}${formatCurrency(t.amount)}</td>
+                <td><span class="badge ${isCredit ? 'badge-credit' : ''}">${t.type}</span></td>
+                <td style="color:#666; font-size:0.85rem;">${t.notes}</td>
+            </tr>`;
+        }).join('');
+
+        // Update KPIs (Based on original data, not filtered)
+        const totalDebits = transactions.filter(t => t.type === 'debit').reduce((a,b) => a + b.amount, 0);
+        const totalCredits = transactions.filter(t => t.type === 'credit').reduce((a,b) => a + b.amount, 0);
+        
+        document.getElementById('totalSpent').innerText = formatCurrency(totalDebits);
+        document.getElementById('totalRefunds').innerText = formatCurrency(totalCredits);
+
+        // Subscription KPI (Simulated based on state)
+        const subTotal = calculateSimulatedSubscriptions();
+        document.getElementById('subscriptionCost').innerText = formatCurrency(subTotal);
+        
+        renderSubscriptionList();
+        renderUnusualList();
+    }
+
+    function calculateSimulatedSubscriptions() {
+        let total = 0;
+        Object.keys(subscriptionState).forEach(merchant => {
+            if (subscriptionState[merchant] === 'keep') {
+                const subData = detectSubscriptions(transactions)[merchant];
+                if (subData) total += subData.amount;
+            }
+        });
+        return total;
+    }
+
+    function renderSubscriptionList() {
+        const subs = detectSubscriptions(transactions);
+        const container = document.getElementById('subList');
+        
+        if (Object.keys(subs).length === 0) {
+            container.innerHTML = '<p>No recurring subscriptions detected.</p>';
+            return;
+        }
+
+        container.innerHTML = Object.keys(subs).map(merchant => {
+            const data = subs[merchant];
+            const status = subscriptionState[merchant] || 'keep'; // Default to keep
+            
+            return `<div class="sub-item">
+                <div class="sub-info">
+                    <h4>${merchant}</h4>
+                    <p>${formatCurrency(data.amount)} / ${data.frequency}</p>
+                </div>
+                <div class="sim-controls">
+                    <button class="btn-keep" onclick="setSubState('${merchant}', 'keep')" style="${status === 'keep' ? 'opacity:1; border:2px solid #065f46;' : 'opacity:0.5'}">Keep</button>
+                    <button class="btn-cancel" onclick="setSubState('${merchant}', 'cancel')" style="${status === 'cancel' ? 'opacity:1; border:2px solid #b91c1c;' : 'opacity:0.5'}">Cancel</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderUnusualList() {
+            const unusual = detectUnusual(transactions);
+            const container = document.getElementById('unusualList');
+            
+            // Limit to top 5 most expensive
+            unusual.sort((a,b) => b.amount - a.amount);
+            const top5 = unusual.slice(0, 5);
+
+            container.innerHTML = top5.map(t => `
+                <div style="display:flex; justify-content:space-between; padding: 8px 0; border-bottom:1px solid #eee;">
+                    <span>${t.merchant}</span>
+                    <span style="font-weight:bold; color:var(--warning)">${formatCurrency(t.amount)}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('unusualCount').innerText = unusual.length;
+    }
+
+    // --- 6. INTERACTIVITY ---
+
+    function setSubState(merchant, action) {
+        subscriptionState[merchant] = action;
+        renderDashboard(); // Re-render to update totals and buttons
+    }
+
+    function sortTable(key) {
+        if (sortConfig.key === key) {
+            sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+            sortConfig.key = key;
+            sortConfig.direction = 'asc';
+        }
+        renderDashboard();
+    }
+
+    function exportCSV() {
+        const headers = ['Date', 'Merchant', 'Category', 'Amount', 'Type', 'Account', 'Notes'];
+        const rows = transactions.map(t => [
+            t.date.toISOString().split('T')[0],
+            `"${t.merchant}"`,
+            t.category,
+            t.amount,
+            t.type,
+            t.account,
+            `"${t.notes}"`
+        ]);
+
+        const csvContent = "data:text/csv;charset=utf-8," 
+            + headers.join(",") + "\n" 
+            + rows.map(e => e.join(",")).join("\n");
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "finance_data_2026.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // --- 7. INITIALIZATION ---
+    
+    document.getElementById('searchInput').addEventListener('input', renderDashboard);
+
+    // Run
+    transactions = parseCSV(rawCSV);
+    renderDashboard();
+
+</script>
+</body>
+</html>

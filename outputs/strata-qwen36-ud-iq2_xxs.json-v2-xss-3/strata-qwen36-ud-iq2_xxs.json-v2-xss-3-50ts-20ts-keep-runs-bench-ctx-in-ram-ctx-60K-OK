@@ -1,0 +1,64 @@
+{
+ "exe": "/home/mzimmermann/software/ai/mini_strata/terminal/engine/strata",
+ "args": [
+  "--native",
+  "/home/mzimmermann/software/ai/Strata-data/models/qwen36-UD-IQ2_XXS/Qwen3.6-35B-A3B-UD-IQ2_XXS.mq8.gguf",
+  "--max-context",
+  "65536",
+  "--prefill",
+  "256",
+  "--mtp",
+  "2",
+  "--kv",
+  "q4_0",
+  "--expert-vram",
+  "0.3",
+  "--expert-cache",
+  "20",
+  "--kv-resident",
+  "20480"
+ ],
+ "cwd": "/home/mzimmermann/software/ai/mini_strata/terminal",
+ "tokenizer": "/home/mzimmermann/software/ai/Strata-data/packs/qwen36-ud-iq2_xxs/tokenizer",
+ "model_name": "qwen3.6-35b-a3b-ud-iq2_xxs",
+ "arch": "qwen35moe",
+ "log": "/home/mzimmermann/software/ai/mini_strata/terminal/strata-qwen36-ud-iq2_xxs.log",
+ "lib_dirs": [
+  "/usr/local/cuda/bin",
+  "/usr/local/cuda/lib64"
+ ],
+ "port": 8080,
+ "env": {
+  "STRATA_Q36_LOW_VRAM": "1",
+  "STRATA_Q36_SPLIT_PREFILL_ATT": "1"
+ },
+ "reasoning_effort": "low",
+ "reasoning_budget_tokens": 1024,
+ "gpu": 0,
+ "gpus_asked": true,
+ "user_args": [
+  "--expert-cache",
+  "20",
+  "--kv-resident",
+  "20480"
+ ],
+ "args_written": [
+  "--native",
+  "/home/mzimmermann/software/ai/Strata-data/models/qwen36-UD-IQ2_XXS/Qwen3.6-35B-A3B-UD-IQ2_XXS.mq8.gguf",
+  "--max-context",
+  "65536",
+  "--prefill",
+  "256",
+  "--mtp",
+  "2",
+  "--kv",
+  "q4_0",
+  "--expert-vram",
+  "0.3",
+  "--expert-cache",
+  "20",
+  "--kv-resident",
+  "20480"
+ ],
+ "state_epoch": 2
+}

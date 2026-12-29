@@ -5,8 +5,10 @@ from __future__ import annotations
 import os
 import re
 import time
+
 from pathlib import Path
 
+import httpx2
 from llama_cpp import Llama
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -27,16 +29,50 @@ N_GPU_LAYERS = int(os.environ["ENGINE_GPU_LAYERS"])
 
 SERVER_API = os.environ["EXTERNAL_SERVER_API_BASE"].strip()
 SERVER_API_KEY = os.environ["EXTERNAL_SERVER_API_KEY"]
-MODEL_ID = os.environ["EXTERNAL_SERVER_MODEL_ID"] # "qwen36-UD-IQ2_XXS") # qwen36??
+MODEL_ID = os.environ["EXTERNAL_SERVER_MODEL_ID"]
 REASONING_EFFORT = os.environ["ENGINE_REASONING_EFFORT"]
 
+######
+# Run Llama on GPU . No luck but keep
+#import subprocess
+#
+#os.environ['CUDA_HOME'] = '/usr/local/cuda'  # adjust path for your CUDA installation
+#os.environ['LD_LIBRARY_PATH'] = '/usr/local/cuda/lib64:' + os.environ.get('LD_LIBRARY_PATH', '')
+#os.environ['LLAMA_CPP_LIB'] = '/home/mzimmermann/software/ai/ik_llama.cpp/build/src/libllama.so'
+# Install with CUDA support (compiles from source)
+# subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'llama-cpp-python', '--no-binary', ':all:', '--force-reinstall'])
+
+# OR: use pre-built GPU wheel (faster, no compilation required)
+# subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'llama-cpp-python', '-i', 'https://abetlen.github.io/llama-cpp-python/whl/cu121'])
+######
 
 def verify_runtime() -> tuple[str, object]:
     """Initialize local GGUF via llama.cpp or optional OpenAI-compatible endpoint."""
     if SERVER_API:
-        if "qwen36-UD-IQ2_XXS" not in MODEL_ID and "qwen-2.5-coder-3b" not in MODEL_ID:
-            raise RuntimeError(f"Unexpected model ID '{MODEL_ID}'. Expected one of default llama / strata models")
-        client = OpenAI(base_url=SERVER_API, api_key=SERVER_API_KEY)
+        # todo - get model alias from client, and check
+        # if "qwen36-UD-IQ2_XXS" not in MODEL_ID and "qwen-2.5-coder-3b" not in MODEL_ID:
+        #     raise RuntimeError(f"Unexpected model ID '{MODEL_ID}'. Expected one of default llama / strata models")
+        # OpenAI client docs: https://www.perplexity.ai/session/eaf927dc-ea3e-4037-98c6-f088f92cb68c
+        client = OpenAI(
+            base_url=SERVER_API,
+            api_key=SERVER_API_KEY,
+            # timeout of connection in seconds
+            # connection phases: can set connect, read, write, pool separately
+            # connect=server first conn; read=read from server;
+            # write=write to server, pool=free conn from client pool
+            # 10 min=7K tokens gen
+            timeout=httpx2.Timeout(timeout=3600, connect=10.0),
+            max_retries=0,
+            # In client.chat.completions.create(..), the library lets you send
+            #   undocumented params with 'extra_query', 'extra_body' and 'extra_headers'.
+            #   Keys in 'extra_body' are merged into the top level of the JSON request body.
+            #
+            # resp = client.chat.completions.create(
+            #     model="my-model",
+            #     messages=[{"role": "user", "content": "Hi"}],
+            #     extra_body={"reasoning_budget": 10000},
+            # )
+        )
         client.models.list()
         return "openai_client", client
 
@@ -45,8 +81,30 @@ def verify_runtime() -> tuple[str, object]:
             f"Valid GGUF weights not found at {GGUF_PATH}. "
             "Run the 'uvx hf download' command in README.org."
         )
-    llm = Llama(model_path=str(GGUF_PATH), n_ctx=N_CTX, n_gpu_layers=N_GPU_LAYERS, verbose=True)
+    llm = Llama(
+        model_path=str(GGUF_PATH),
+        n_ctx=N_CTX,
+        n_gpu_layers=N_GPU_LAYERS,
+        offload_kqv=True, # default
+        n_threads=6, # default None, maybe uses 12
+        verbose=True)
     return "embedded_llama", llm
+
+    # $server_start \
+    #     --model "$model_path" \
+    #     --alias "$model_alias" \
+    #     --ctx-size $context_size \
+    #     --reasoning off \
+    #     --gpu-layers 999 \
+    #     --parallel 1 \
+    #     --threads 6 \
+    #     --jinja \
+    #     --temp 0.7 \
+    #     --min-p 0.00 \
+    #     --top-p 0.8 \
+    #     --top-k 20 \
+    #     --presence-penalty 1.0 \
+    #     --host 127.0.0.1 --port $port
 
 
 def strip_code_fences(text: str) -> str:
@@ -74,7 +132,8 @@ def run_completion(runtime: tuple[str, object], prompt: str, context_text: str) 
         response = openai_client.chat.completions.create(  # type: ignore[attr-defined]
             model=MODEL_ID,
             messages=messages,
-            extra_body={"reasoning_effort": REASONING_EFFORT},
+            # todo all requests send same values. Make it per request
+            extra_body={"reasoning_effort": REASONING_EFFORT, "reasoning_budget": 33000},
             temperature=0.2,
         )
         content = response.choices[0].message.content or ""
@@ -156,8 +215,8 @@ def update_benchmark_report(results: list[dict]) -> None:
 
 
 TASKS = [
-    #task_1_developer_dashboard,
-    #task_2_screenshot_to_code,
+    task_1_developer_dashboard,
+    task_2_screenshot_to_code,
     task_3_finance_dashboard,
 ]
 
