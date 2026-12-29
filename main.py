@@ -9,29 +9,34 @@ from pathlib import Path
 
 from llama_cpp import Llama
 from openai import OpenAI
+from dotenv import load_dotenv
+
+# Call before using variables from .env
+load_dotenv()
 
 ROOT = Path(__file__).resolve().parent
 INPUTS_DIR = ROOT / "inputs"
 OUTPUTS_DIR = ROOT / "outputs"
 REPORT_PATH = OUTPUTS_DIR / "generation_benchmark_report.md"
 
-GGUF_PATH = ROOT / os.getenv("EMBEDDED_ENGINE_GGUF_PATH", "models/bartowski/Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf")
+# Use os.environ["MY_VAR"] instead of os.getenv("")
+GGUF_PATH = ROOT / os.environ["EMBEDDED_ENGINE_GGUF_PATH"]
 
-N_CTX = int(os.getenv("ENGINE_CTX", "9384"))
-N_GPU_LAYERS = int(os.getenv("ENGINE_GPU_LAYERS", "-1"))
+N_CTX = int(os.environ["ENGINE_CTX"])
+N_GPU_LAYERS = int(os.environ["ENGINE_GPU_LAYERS"])
 
-EXTERNAL_SERVER_API_BASE = os.getenv("EXTERNAL_SERVER_API_BASE", "http://127.0.0.1:4101/v1").strip()
-EXTERNAL_SERVER_API_KEY = os.getenv("EXTERNAL_SERVER_API_KEY", "external-server-api-key")
-MODEL_ID = os.getenv("EXTERNAL_SERVER_MODEL_ID", "qwen-2.5-coder-3b") # "qwen36-UD-IQ2_XXS") # qwen36??
-REASONING_EFFORT = os.getenv("ENGINE_REASONING_EFFORT", "off")
+SERVER_API = os.environ["EXTERNAL_SERVER_API_BASE"].strip()
+SERVER_API_KEY = os.environ["EXTERNAL_SERVER_API_KEY"]
+MODEL_ID = os.environ["EXTERNAL_SERVER_MODEL_ID"] # "qwen36-UD-IQ2_XXS") # qwen36??
+REASONING_EFFORT = os.environ["ENGINE_REASONING_EFFORT"]
 
 
 def verify_runtime() -> tuple[str, object]:
     """Initialize local GGUF via llama.cpp or optional OpenAI-compatible endpoint."""
-    if EXTERNAL_SERVER_API_BASE:
+    if SERVER_API:
         if "qwen36-UD-IQ2_XXS" not in MODEL_ID and "qwen-2.5-coder-3b" not in MODEL_ID:
             raise RuntimeError(f"Unexpected model ID '{MODEL_ID}'. Expected one of default llama / strata models")
-        client = OpenAI(base_url=EXTERNAL_SERVER_API_BASE, api_key=EXTERNAL_SERVER_API_KEY)
+        client = OpenAI(base_url=SERVER_API, api_key=SERVER_API_KEY)
         client.models.list()
         return "openai_client", client
 

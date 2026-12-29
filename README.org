@@ -39,18 +39,6 @@ This section describes:
  - How to download models
  - How to setup a python project in this directory. It shows steps to use ~uv~ to create a virtual environment and install packages llama_cpp and openai into the environment.
 
-** Model download
-
-If you run the model embedded, see [[Run model embedded]], you have to
-
-1) Download the model (or model of your choice)
-
-  #+begin_src bash
-    uvx hf download  bartowski/Qwen2.5-Coder-3B-Instruct-GGUF Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf --local-dir models
-  #+end_src
-
- 2) If you downloaded a model of your choice also need to modify references to ~bartowski/Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf~ and aliases such as
-
 
 Setup summary : see https://www.perplexity.ai/session/967182e1-53ff-452c-8492-e7334ebe8871
 
@@ -75,7 +63,7 @@ uv init --bare
 # and record them as dependencies in =pyproject.toml=
 # The PyPI package im,prted as llama_cpp is called llama-cpp-python
 # The openai package is named the same on PyPI and in code.
-uv add llama-cpp-python openai
+uv add llama-cpp-python openai dotenv huggingface
 
 # Run code inside the environment, with no activation needed
 uv run python your_script.py
@@ -133,4 +121,16 @@ If you ever need one for a tool that expects it, such as some Docker setups, you
 
 Going the other way, uv add -r requirements.txt imports an existing file into pyproject.toml,
 
+
+** Model download
+
+If you run the model embedded, see [[Run model embedded]], you have to
+
+1) Download the model (or model of your choice)
+
+  #+begin_src bash
+    uvx hf download  bartowski/Qwen2.5-Coder-3B-Instruct-GGUF Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf --local-dir models
+  #+end_src
+
+ 2) If you downloaded a model of your choice also need to modify references to ~bartowski/Qwen2.5-Coder-3B-Instruct-Q5_K_M.gguf~ and aliases such as
 

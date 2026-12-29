@@ -2,12 +2,12 @@
 ;; --------------------------------------------------------------------------
 ;; Desktop File for Emacs
 ;; --------------------------------------------------------------------------
-;; Created Sun Dec 27 23:35:30 2026
+;; Created Mon Dec 28 01:37:30 2026
 ;; Desktop file format version 208
 ;; Emacs version 31.1
 
 ;; Global section:
-(setq desktop-saved-frameset [frameset 1 (27441 59154 314946 262000) (desktop . "208") "mzimmermann@home-server" nil nil ((((minibuffer . t) (undecorated) (override-redirect) (font . "-1ASC-Droid Sans Mono-regular-normal-normal-*-15-*-*-*-m-0-iso10646-1") (border-width . 0) (internal-border-width . 0) (child-frame-border-width) (right-divider-width . 0) (bottom-divider-width . 0) (vertical-scroll-bars . right) (horizontal-scroll-bars) (foreground-color . "#eeeeec") (background-color . "#2e3436") (mouse-color . "black") (border-color . "black") (screen-gamma) (line-spacing) (left-fringe . 8) (right-fringe . 0) (no-special-glyphs) (scroll-bar-foreground) (scroll-bar-background) (menu-bar-lines . 1) (tab-bar-lines . 1) (tool-bar-lines . 1) (title) (wait-for-wm . t) (tool-bar-position . top) (inhibit-double-buffering) (icon-type . t) (auto-raise) (auto-lower) (cursor-type . box) (scroll-bar-width . 16) (scroll-bar-height . 16) (alpha) (alpha-background) (borders-respect-alpha-background) (no-focus-on-map) (no-accept-focus) (fullscreen . maximized) (visibility . t) (skip-taskbar) (z-group) (display-type . color) (background-mode . dark) (cursor-color . "#fce94f") (font-parameter . "Droid Sans Mono-11") (sticky) (environment) (tabs (current-tab (name . "README.org") (explicit-name))) (last-focus-update) (frameset--id . "D7D9-8446-2967-DF75") (frameset--mini t . t) (modeline . t) (unsplittable) (icon-name) (display . "wayland-1") (explicit-name) (height . 50) (width . 210) (left . 0) (top . 0)) ((min-height . 4) (min-width . 10) (min-height-ignore . 4) (min-width-ignore . 5) (min-height-safe . 1) (min-width-safe . 2) (min-pixel-height . 72) (min-pixel-width . 90) (min-pixel-height-ignore . 72) (min-pixel-width-ignore . 45) (min-pixel-height-safe . 18) (min-pixel-width-safe . 18)) leaf (pixel-width . 1920) (pixel-height . 894) (total-width . 213) (total-height . 49) (normal-height . 1.0) (normal-width . 1.0) (buffer "README.org" (selected . t) (hscroll . 0) (fringes 8 0 nil nil) (margins nil) (scroll-bars nil 2 t nil 0 t nil) (vscroll . 0) (dedicated) (point . 1959) (start . 1)) (prev-buffers ("main.py" 1 1) ("*scratch*" 1 1))))])
+(setq desktop-saved-frameset [frameset 1 (27442 938 743291 577000) (desktop . "208") "mzimmermann@home-server" nil nil ((((minibuffer . t) (undecorated) (override-redirect) (font . "-1ASC-Droid Sans Mono-regular-normal-normal-*-15-*-*-*-m-0-iso10646-1") (border-width . 0) (internal-border-width . 0) (child-frame-border-width) (right-divider-width . 0) (bottom-divider-width . 0) (vertical-scroll-bars . right) (horizontal-scroll-bars) (foreground-color . "#eeeeec") (background-color . "#2e3436") (mouse-color . "black") (border-color . "black") (screen-gamma) (line-spacing) (left-fringe . 8) (right-fringe . 0) (no-special-glyphs) (scroll-bar-foreground) (scroll-bar-background) (menu-bar-lines . 1) (tab-bar-lines . 1) (tool-bar-lines . 1) (title) (wait-for-wm . t) (tool-bar-position . top) (inhibit-double-buffering) (icon-type . t) (auto-raise) (auto-lower) (cursor-type . box) (scroll-bar-width . 16) (scroll-bar-height . 16) (alpha) (alpha-background) (borders-respect-alpha-background) (no-focus-on-map) (no-accept-focus) (fullscreen . maximized) (visibility . t) (skip-taskbar) (z-group) (display-type . color) (background-mode . dark) (cursor-color . "#fce94f") (font-parameter . "Droid Sans Mono-11") (sticky) (environment) (tabs (current-tab (name . "README.org") (explicit-name))) (last-focus-update . t) (frameset--id . "D7D9-8446-2967-DF75") (frameset--mini t . t) (modeline . t) (unsplittable) (icon-name) (display . "wayland-1") (explicit-name) (height . 50) (width . 210) (left . 0) (top . 0)) ((min-height . 4) (min-width . 10) (min-height-ignore . 4) (min-width-ignore . 5) (min-height-safe . 1) (min-width-safe . 2) (min-pixel-height . 72) (min-pixel-width . 90) (min-pixel-height-ignore . 72) (min-pixel-width-ignore . 45) (min-pixel-height-safe . 18) (min-pixel-width-safe . 18)) leaf (pixel-width . 1920) (pixel-height . 894) (total-width . 213) (total-height . 49) (normal-height . 1.0) (normal-width . 1.0) (buffer "README.org" (selected . t) (hscroll . 0) (fringes 8 0 nil nil) (margins nil) (scroll-bars nil 2 t nil 0 t nil) (vscroll . 0) (dedicated) (point . 2564) (start . 1)) (prev-buffers ("main.py" 1 1) ("*scratch*" 1 1))))])
 (setq desktop-missing-file-warning nil)
 (setq tags-file-name nil)
 (setq tags-table-list nil)
@@ -22,12 +22,12 @@
   "README.org"
   'org-mode
   '(font-lock-mode hi-lock-mode text-scale-mode eldoc-mode flycheck-mode org-indent-mode imagex-sticky-mode undo-tree-mode tab-line-mode auto-revert-mode)
-  1959
+  2564
   '(1 nil)
   nil
   nil
   '((tab-width . 8) (indent-tabs-mode) (buffer-display-time 27441 59109 836605 124000) (buffer-file-coding-system . utf-8-unix) (truncate-lines . t))
-  '((mark-ring (1 5763 5763 507 284 289 7 1717 1959))))
+  '((mark-ring (1 6537 6537 507 284 289 7 2322 2564))))
 
 (desktop-create-buffer 208
   "/home/mzimmermann/software/ai/agents/benchmark-in-code/RayCodes_ai_benchmark/main.py"

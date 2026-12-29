@@ -3,6 +3,8 @@ name = "raycodes-ai-benchmark"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "dotenv>=0.9.9",
+    "huggingface>=0.0.1",
     "llama-cpp-python>=0.3.38",
     "openai>=3.76.1",
 ]
