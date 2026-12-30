@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DevPulse — Developer Analytics</title>
+<style>
+  :root{
+    --bg:#0b0f19; --panel:#111827; --panel2:#0f172a; --border:#1f2a3d;
+    --text:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8; --accent2:#818cf8;
+    --green:#34d399; --red:#f87171; --amber:#fbbf24;
+    --pad:20px; --gap:16px; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  body.compact{--pad:12px;--gap:10px}
+  body.loose{--pad:28px;--gap:22px}
+  .shell{display:flex;min-height:100vh}
+
+  /* Sidebar */
+  aside{width:230px;background:var(--panel2);border-right:1px solid var(--border);padding:var(--pad);display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#0b0f19}
+  .brand h2{margin:0;font-size:17px}
+  .nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:none;border:none;border-radius:8px;color:var(--muted);cursor:pointer;font-size:14px;text-align:left;transition:.15s}
+  .nav-btn:hover{background:#1e293b;color:var(--text)}
+  .nav-btn.active{background:rgba(56,189,248,.12);color:var(--accent)}
+  .nav-btn svg{width:17px;height:17px;flex:none}
+  .sidebar-foot{margin-top:auto;color:var(--muted);font-size:12px;border-top:1px solid var(--border);padding-top:12px}
+  .menu-toggle{display:none}
+
+  main{flex:1;padding:var(--pad);max-width:1300px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:var(--gap)}
+  h1{margin:0;font-size:22px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:var(--pad)}
+  .grid{display:grid;gap:var(--gap)}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:var(--gap)}
+  .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .kpi .value{font-size:28px;font-weight:700;margin:6px 0 4px}
+  .kpi .delta{font-size:12px}
+  .up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+  .kpi .spark{margin-top:8px}
+
+  .two-col{grid-template-columns:2fr 1fr}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr}}
+
+  .card h3{margin:0 0 12px;font-size:15px}
+  .range-toggle{display:inline-flex;background:var(--panel2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .range-toggle button{background:none;border:none;color:var(--muted);padding:6px 14px;cursor:pointer;font-size:12px}
+  .range-toggle button.active{background:var(--accent);color:#0b0f19;font-weight:600}
+  .chart-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  svg.chart{width:100%;height:auto;display:block}
+  .chart-tip{position:fixed;pointer-events:none;background:#0b0f19;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;z-index:50;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .lg-a::before{background:var(--accent)} .lg-b::before{background:var(--accent2)}
+
+  /* Deployments */
+  .feed{display:flex;flex-direction:column;gap:0}
+  .dep{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .dep:last-child{border-bottom:none}
+  .dep .st{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+  .dep .info{flex:1;min-width:0}
+  .dep .name{font-weight:600;font-size:13px}
+  .dep .meta{color:var(--muted);font-size:12px}
+  .dep .who{color:var(--muted);font-size:12px;white-space:nowrap}
+
+  /* Table */
+  .table-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  input[type=search],select{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;outline:none}
+  input[type=search]:focus,select:focus{border-color:var(--accent)}
+  input[type=search]{flex:1;min-width:180px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--muted);text-align:left;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:10px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+  th:hover{color:var(--text)}
+  td{padding:10px;border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(56,189,248,.05)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+  .b-healthy{background:rgba(52,211,153,.15);color:var(--green)}
+  .b-degraded{background:rgba(251,191,36,.15);color:var(--amber)}
+  .b-down{background:rgba(248,113,113,.15);color:var(--red)}
+  .bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+  .empty{color:var(--muted);text-align:center;padding:24px}
+
+  /* Settings */
+  .setting{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}
+  .setting:last-child{border-bottom:none}
+  .setting .desc{color:var(--muted);font-size:12px;margin-top:3px}
+  .switch{position:relative;width:42px;height:24px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--panel2);border:1px solid var(--border);border-radius:999px;cursor:pointer;transition:.2s}
+  .slider::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked + .slider::before{transform:translateX(18px);background:#0b0f19}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{background:none;border:none;color:var(--muted);padding:7px 14px;cursor:pointer;font-size:12px}
+  .seg button.active{background:var(--accent);color:#0b0f19;font-weight:600}
+  .swatch{width:26px;height:26px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+  .swatch.active{border-color:#fff}
+  .swatches{display:flex;gap:8px}
+
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);transition:.25s;z-index:60}
+  .toast.show{opacity:1;transform:none}
+
+  .view{display:none} .view.active{display:block}
+
+  @media(max-width:760px){
+    aside{position:fixed;left:-240px;transition:.25s;z-index:40}
+    aside.open{left:0}
+    .menu-toggle{display:inline-flex;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside id="sidebar">
+    <div class="brand"><div class="logo">DP</div><h2>DevPulse</h2></div>
+    <button class="nav-btn active" data-view="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Overview</button>
+    <button class="nav-btn" data-view="projects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Projects</button>
+    <button class="nav-btn" data-view="deployments">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V6M5 12l7-7 7 7"/></svg>
+      Deployments</button>
+    <button class="nav-btn" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings</button>
+    <div class="sidebar-foot">v2.4.1 · <span id="lastRefresh">refreshed just now</span></div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div>
+          <h1 id="viewTitle">Developer Analytics</h1>
+          <div class="sub" id="viewSub">Platform health at a glance</div>
+        </div>
+      </div>
+      <span class="pill"><span class="dot"></span> All systems operational</span>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="grid kpis" id="kpiGrid"></div>
+      <div class="grid two-col">
+        <div class="card">
+          <div class="chart-head">
+            <h3 style="margin:0">Usage &amp; Requests</h3>
+            <div class="range-toggle" id="rangeToggle">
+              <button data-range="7" class="active">7d</button>
+              <button data-range="30">30d</button>
+              <button data-range="90">90d</button>
+            </div>
+          </div>
+          <svg class="chart" id="usageChart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+          <div class="legend"><span class="lg-a">API Requests</span><span class="lg-b">Active Users</span></div>
+        </div>
+        <div class="card">
+          <h3>Recent Deployments</h3>
+          <div class="feed" id="depFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section class="view" id="view-projects">
+      <div class="card">
+        <div class="table-tools">
+          <input type="search" id="projSearch" placeholder="Search projects…" />
+          <select id="statusFilter">
+            <option value="all">All statuses</option>
+            <option value="healthy">Healthy</option>
+            <option value="degraded">Degraded</option>
+            <option value="down">Down</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr>
+              <th data-sort="name">Project</th>
+              <th data-sort="status">Status</th>
+              <th data-sort="uptime">Uptime</th>
+              <th data-sort="latency">p95 Latency</th>
+              <th data-sort="deploys">Deploys (7d)</th>
+              <th data-sort="coverage">Coverage</th>
+            </tr></thead>
+            <tbody id="projBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="projEmpty" style="display:none">No projects match your filters.</div>
+      </div>
+    </section>
+
+    <!-- DEPLOYMENTS -->
+    <section class="view" id="view-deployments">
+      <div class="card">
+        <h3>Full Deployment History</h3>
+        <div class="feed" id="depFeedFull"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="card" style="max-width:640px">
+        <h3>Workspace Settings</h3>
+        <div class="setting">
+          <div><strong>Density</strong><div class="desc">Adjust spacing across the dashboard</div></div>
+          <div class="seg" id="densitySeg">
+            <button data-density="">Default</button>
+            <button data-density="compact">Compact</button>
+            <button data-density="loose">Loose</button>
+          </div>
+        </div>
+        <div class="setting">
+          <div><strong>Accent color</strong><div class="desc">Primary highlight color</div></div>
+          <div class="swatches" id="swatches">
+            <button class="swatch active" style="background:#38bdf8" data-accent="#38bdf8" data-accent2="#818cf8"></button>
+            <button class="swatch" style="background:#a78bfa" data-accent="#a78bfa" data-accent2="#f472b6"></button>
+            <button class="swatch" style="background:#34d399" data-accent="#34d399" data-accent2="#38bdf8"></button>
+            <button class="swatch" style="background:#fb923c" data-accent="#fb923c" data-accent2="#f87171"></button>
+          </div>
+        </div>
+        <div class="setting">
+          <div><strong>Failure alerts</strong><div class="desc">Notify when a project goes down</div></div>
+          <label class="switch"><input type="checkbox" id="alertToggle" checked><span class="slider"></span></label>
+        </div>
+        <div class="setting">
+          <div><strong>Auto-refresh</strong><div class="desc">Live-update KPIs every 5 seconds</div></div>
+          <label class="switch"><input type="checkbox" id="refreshToggle"><span class="slider"></span></label>
+        </div>
+        <div class="setting">
+          <div><strong>Weekly digest</strong><div class="desc">Email summary every Monday</div></div>
+          <label class="switch"><input type="checkbox" id="digestToggle"><span class="slider"></span></label>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="chart-tip" id="chartTip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- Data ---------- */
+const projects = [
+  {name:"api-gateway",   status:"healthy",  uptime:99.98, latency:112, deploys:14, coverage:91},
+  {name:"auth-service",  status:"healthy",  uptime:99.95, latency:87,  deploys:6,  coverage:88},
+  {name:"web-frontend",  status:"degraded", uptime:99.42, latency:340, deploys:22, coverage:74},
+  {name:"billing-api",   status:"healthy",  uptime:99.99, latency:95,  deploys:3,  coverage:93},
+  {name:"search-index",  status:"down",     uptime:97.10, latency:820, deploys:1,  coverage:61},
+  {name:"notifications", status:"healthy",  uptime:99.90, latency:130, deploys:9,  coverage:82},
+  {name:"data-pipeline", status:"degraded", uptime:98.80, latency:410, deploys:5,  coverage:69},
+  {name:"cdn-edge",      status:"healthy",  uptime:99.99, latency:24,  deploys:2,  coverage:95},
+];
+const people = ["ana","liam","sofia","kai","maya","noah"];
+const deploys = Array.from({length:12},(_,i)=>{
+  const p = projects[(i*3)%projects.length];
+  const st = i===4 ? "failed" : (i===0 ? "in_progress" : "success");
+  return {project:p.name, status:st, who:people[i%people.length],
+    mins: i*37+8, sha: Math.random().toString(16).slice(2,9)};
+});
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+function ago(m){ if(m<60) return m+"m ago"; const h=Math.floor(m/60);
+  return h<24 ? h+"h ago" : Math.floor(h/24)+"d ago"; }
+
+/* ---------- Navigation ---------- */
+const titles = {overview:["Developer Analytics","Platform health at a glance"],
+  projects:["Projects","Search, filter and sort all services"],
+  deployments:["Deployments","Full activity history"],
+  settings:["Settings","Configure your workspace"]};
+$$(".nav-btn").forEach(b=>b.addEventListener("click",()=>{
+  $$(".nav-btn").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+  $$(".view").forEach(v=>v.classList.remove("active"));
+  $("#view-"+b.dataset.view).classList.add("active");
+  $("#viewTitle").textContent = titles[b.dataset.view][0];
+  $("#viewSub").textContent = titles[b.dataset.view][1];
+  $("#sidebar").classList.remove("open");
+}));
+$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+
+/* ---------- KPI cards ---------- */
+let kpiState = {uptime:99.94, build:96.2, prs:18, p95:187};
+function sparkline(vals,color){
+  const w=120,h=28,max=Math.max(...vals),min=Math.min(...vals);
+  const pts=vals.map((v,i)=>`${(i/(vals.length-1))*w},${h-((v-min)/(max-min||1))*(h-4)-2}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+function renderKPIs(){
+  const s=kpiState;
+  const cards=[
+    {label:"API Uptime",value:s.uptime.toFixed(2)+"%",delta:"+0.03% vs last week",cls:"up",spark:[99.8,99.9,99.7,99.9,99.95,99.9,99.94],color:"var(--green)"},
+    {label:"Build Success",value:s.build.toFixed(1)+"%",delta:"-1.4% vs last week",cls:"down",spark:[98,97,96,97,95,96,96.2],color:"var(--red)"},
+    {label:"Open PRs",value:s.prs,delta:"+3 today",cls:"flat",spark:[10,12,11,14,15,16,18],color:"var(--accent)"},
+    {label:"Latency p95",value:s.p95+" ms",delta:"-12 ms improvement",cls:"up",spark:[220,210,205,198,195,190,187],color:"var(--accent2)"},
+  ];
+  $("#kpiGrid").innerHTML = cards.map(c=>`
+    <div class="card kpi">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="delta ${c.cls}">${c.delta}</div>
+      ${sparkline(c.spark,c.color)}
+    </div>`).join("");
+}
+
+/* ---------- Usage chart ---------- */
+let range = 7;
+function genSeries(n){
+  let a=[],b=[],base=40000,c=2000;
+  for(let i=0;i<n;i++){
+    base += (Math.sin(i/3)*1500) + (Math.random()-0.45)*2500;
+    c    += (Math.cos(i/4)*120)  + (Math.random()-0.5)*200;
+    a.push(Math.max(10000,base)); b.push(Math.max(300,c));
+  }
+  return {a,b};
+}
+let series = genSeries(7);
+function renderChart(){
+  const svg=$("#usageChart"), W=720,H=260,P={l:46,r:12,t:14,b:26};
+  const {a,b}=series, n=a.length;
+  const maxA=Math.max(...a)*1.1, maxB=Math.max(...b)*1.1;
+  const x=i=>P.l+(i/(n-1))*(W-P.l-P.r);
+  const yA=v=>H-P.b-(v/maxA)*(H-P.t-P.b);
+  const yB=v=>H-P.b-(v/maxB)*(H-P.t-P.b);
+  let g="";
+  for(let i=0;i<=4;i++){
+    const y=P.t+i*((H-P.t-P.b)/4);
+    g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#1f2a3d" stroke-width="1"/>
+        <text x="${P.l-8}" y="${y+4}" fill="#94a3b8" font-size="10" text-anchor="end">${Math.round(maxA*(1-i/4)/1000)}k</text>`;
+  }
+  const step=Math.ceil(n/6);
+  for(let i=0;i<n;i+=step){
+    g+=`<text x="${x(i)}" y="${H-8}" fill="#94a3b8" font-size="10" text-anchor="middle">D-${n-1-i}</text>`;
+  }
+  const pathA=a.map((v,i)=>`${i?"L":"M"}${x(i)},${yA(v)}`).join(" ");
+  const pathB=b.map((v,i)=>`${i?"L":"M"}${x(i)},${yB(v)}`).join(" ");
+  const area=pathA+` L${x(n-1)},${H-P.b} L${x(0)},${H-P.b} Z`;
+  g+=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/>
+        <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#ga)"/>
+      <path d="${pathA}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="${pathB}" fill="none" stroke="var(--accent2)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+      <circle id="hoverDot" r="5" fill="var(--accent)" stroke="#0b0f19" stroke-width="2" style="display:none"/>
+      <line id="hoverLine" y1="${P.t}" y2="${H-P.b}" stroke="#475569" stroke-dasharray="3 3" style="display:none"/>`;
+  svg.innerHTML=g;
+
+  const tip=$("#chartTip");
+  svg.onmousemove=e=>{
+    const r=svg.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width*W;
+    let i=Math.round((px-P.l)/(W-P.l-P.r)*(n-1)); i=Math.max(0,Math.min(n-1,i));
+    const dot=svg.querySelector("#hoverDot"), line=svg.querySelector("#hoverLine");
+    dot.style.display=""; line.style.display="";
+    dot.setAttribute("cx",x(i)); dot.setAttribute("cy",yA(a[i]));
+    line.setAttribute("x1",x(i)); line.setAttribute("x2",x(i));
+    tip.style.display="block";
+    tip.style.left=(e.clientX+14)+"px"; tip.style.top=(e.clientY-10)+"px";
+    tip.innerHTML=`<strong>${n-1-i===0?"Today":"D-"+(n-1-i)}</strong><br>
+      Requests: ${Math.round(a[i]).toLocaleString()}<br>Users: ${Math.round(b[i]).toLocaleString()}`;
+  };
+  svg.onmouseleave=()=>{ tip.style.display="none";
+    svg.querySelector("#hoverDot").style.display="none";
+    svg.querySelector("#hoverLine").style.display="none"; };
+}
+$("#rangeToggle").addEventListener("click",e=>{
+  const btn=e.target.closest("button"); if(!btn) return;
+  $$("#rangeToggle button").forEach(b=>b.classList.remove("active")); btn.classList.add("active");
+  range=+btn.dataset.range; series=genSeries(range); renderChart();
+  toast("Showing last "+range+" days");
+});
+
+/* ---------- Deployments ---------- */
+const stColor={success:"var(--green)",failed:"var(--red)",in_progress:"var(--amber)"};
+const stLabel={success:"Deployed",failed:"Failed",in_progress:"Deploying"};
+function renderFeeds(){
+  const html=list=>list.map(d=>`
+    <div class="dep">
+      <span class="st" style="background:${stColor[d.status]}"></span>
+      <div class="info">
+        <div class="name">${d.project} <span style="color:var(--muted);font-weight:400;font-family:monospace;font-size:11px">${d.sha}</span></div>
+        <div class="meta">${stLabel[d.status]} · ${ago(d.mins)}</div>
+      </div>
+      <span class="who">@${d.who}</span>
+    </div>`).join("");
+  $("#depFeed").innerHTML=html(deploys.slice(0,6));
+  $("#depFeedFull").innerHTML=html(deploys);
+}
+
+/* ---------- Projects table ---------- */
+let sortKey="name", sortDir=1;
+function renderTable(){
+  const q=$("#projSearch").value.trim().toLowerCase();
+  const f=$("#statusFilter").value;
+  let rows=projects.filter(p=>(p.name.includes(q)||p.status===q)&& (f==="all"||p.status===f));
+  rows.sort((x,y)=>{ const a=x[sortKey],b=y[sortKey];
+    return (typeof a==="string"? a.localeCompare(b): a-b)*sortDir; });
+  $("#projEmpty").style.display=rows.length?"none":"block";
+  $("#projBody").innerHTML=rows.map(p=>`
+    <tr>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="badge b-${p.status}">${p.status}</span></td>
+      <td>${p.uptime.toFixed(2)}%</td>
+      <td>${p.latency} ms</td>
+      <td>${p.deploys}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="bar"><i style="width:${p.coverage}%"></i></div>${p.coverage}%</div></td>
+    </tr>`).join("");
+}
+$("#projSearch").addEventListener("input",renderTable);
+$("#statusFilter").addEventListener("change",renderTable);
+$$("th[data-sort]").forEach(th=>th.addEventListener("click",()=>{
+  const k=th.dataset.sort;
+  sortDir = sortKey===k ? -sortDir : 1; sortKey=k; renderTable();
+}));
+
+/* ---------- Settings ---------- */
+$("#densitySeg").addEventListener("click",e=>{
+  const btn=e.target.closest("button"); if(!btn) return;
+  $$("#densitySeg button").forEach(b=>b.classList.remove("active")); btn.classList.add("active");
+  document.body.className=btn.dataset.density;
+  toast("Density: "+(btn.dataset.density||"default"));
+});
+$("#swatches").addEventListener("click",e=>{
+  const sw=e.target.closest(".swatch"); if(!sw) return;
+  $$(".swatch").forEach(s=>s.classList.remove("active")); sw.classList.add("active");
+  document.documentElement.style.setProperty("--accent",sw.dataset.accent);
+  document.documentElement.style.setProperty("--accent2",sw.dataset.accent2);
+  renderChart(); toast("Accent color updated");
+});
+$("#alertToggle").addEventListener("change",e=>toast("Failure alerts "+(e.target.checked?"enabled":"disabled")));
+$("#digestToggle").addEventListener("change",e=>toast("Weekly digest "+(e.target.checked?"on":"off")));
+let refreshTimer=null;
+$("#refreshToggle").addEventListener("change",e=>{
+  clearInterval(refreshTimer);
+  if(e.target.checked){
+    refreshTimer=setInterval(()=>{
+      kpiState.p95=Math.max(120,kpiState.p95+Math.round((Math.random()-0.5)*14));
+      kpiState.prs=Math.max(0,kpiState.prs+(Math.random()<0.5?-1:1));
+      kpiState.build=Math.min(100,Math.max(90,kpiState.build+(Math.random()-0.5)*0.8));
+      renderKPIs(); $("#lastRefresh").textContent="refreshed just now";
+    },5000);
+    toast("Auto-refresh enabled (5s)");
+  } else toast("Auto-refresh paused");
+});
+
+/* ---------- Init ---------- */
+renderKPIs(); renderChart(); renderFeeds(); renderTable();
+</script>
+</body>
+</html>

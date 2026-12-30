@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Use os.environ["MY_VAR"] instead of os.getenv("")
-REASON = os.environ["ENGINE_REASONING_EFFORT"]
+REASON = os.environ["REQUEST_REASONING_EFFORT"]
 print(REASON)
 
 ROOT = Path(__file__).resolve().parent

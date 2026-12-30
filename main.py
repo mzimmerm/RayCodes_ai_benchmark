@@ -30,21 +30,7 @@ N_GPU_LAYERS = int(os.environ["ENGINE_GPU_LAYERS"])
 SERVER_API = os.environ["EXTERNAL_SERVER_API_BASE"].strip()
 SERVER_API_KEY = os.environ["EXTERNAL_SERVER_API_KEY"]
 MODEL_ID = os.environ["EXTERNAL_SERVER_MODEL_ID"]
-REASONING_EFFORT = os.environ["ENGINE_REASONING_EFFORT"]
-
-######
-# Run Llama on GPU . No luck but keep
-#import subprocess
-#
-#os.environ['CUDA_HOME'] = '/usr/local/cuda'  # adjust path for your CUDA installation
-#os.environ['LD_LIBRARY_PATH'] = '/usr/local/cuda/lib64:' + os.environ.get('LD_LIBRARY_PATH', '')
-#os.environ['LLAMA_CPP_LIB'] = '/home/mzimmermann/software/ai/ik_llama.cpp/build/src/libllama.so'
-# Install with CUDA support (compiles from source)
-# subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'llama-cpp-python', '--no-binary', ':all:', '--force-reinstall'])
-
-# OR: use pre-built GPU wheel (faster, no compilation required)
-# subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'llama-cpp-python', '-i', 'https://abetlen.github.io/llama-cpp-python/whl/cu121'])
-######
+REASONING_EFFORT = os.environ["REQUEST_REASONING_EFFORT"]
 
 def verify_runtime() -> tuple[str, object]:
     """Initialize local GGUF via llama.cpp or optional OpenAI-compatible endpoint."""
@@ -81,6 +67,7 @@ def verify_runtime() -> tuple[str, object]:
             f"Valid GGUF weights not found at {GGUF_PATH}. "
             "Run the 'uvx hf download' command in README.org."
         )
+    # Embedded Llama can set only a limited collection of flags
     llm = Llama(
         model_path=str(GGUF_PATH),
         n_ctx=N_CTX,
@@ -89,22 +76,6 @@ def verify_runtime() -> tuple[str, object]:
         n_threads=6, # default None, maybe uses 12
         verbose=True)
     return "embedded_llama", llm
-
-    # $server_start \
-    #     --model "$model_path" \
-    #     --alias "$model_alias" \
-    #     --ctx-size $context_size \
-    #     --reasoning off \
-    #     --gpu-layers 999 \
-    #     --parallel 1 \
-    #     --threads 6 \
-    #     --jinja \
-    #     --temp 0.7 \
-    #     --min-p 0.00 \
-    #     --top-p 0.8 \
-    #     --top-k 20 \
-    #     --presence-penalty 1.0 \
-    #     --host 127.0.0.1 --port $port
 
 
 def strip_code_fences(text: str) -> str:
