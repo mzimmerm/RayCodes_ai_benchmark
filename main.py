@@ -43,10 +43,10 @@ def verify_runtime() -> tuple[str, object]:
             base_url=SERVER_API,
             api_key=SERVER_API_KEY,
             # timeout of connection in seconds
-            # connection phases: can set connect, read, write, pool separately
+            # connection phases: can set connect, read, write, pool timeout separately
             # connect=server first conn; read=read from server;
             # write=write to server, pool=free conn from client pool
-            # 10 min=7K tokens gen
+            # 4GB ~ 10 min=>7K tokens gen. So if we want chat reasoning_budget
             timeout=httpx2.Timeout(timeout=3600, connect=10.0),
             max_retries=0,
             # In client.chat.completions.create(..), the library lets you send
@@ -84,7 +84,7 @@ def strip_code_fences(text: str) -> str:
     return match.group(1).strip() if match else text.strip()
 
 
-def run_completion(runtime: tuple[str, object], prompt: str, context_text: str) -> tuple[str, int, float]:
+def create_req_wait_completion(runtime: tuple[str, object], prompt: str, src_text: str) -> tuple[str, int, float]:
     """Execute one dynamic model request and return (text, completion_tokens, seconds)."""
     mode, engine = runtime
     messages = [
@@ -95,16 +95,25 @@ def run_completion(runtime: tuple[str, object], prompt: str, context_text: str) 
                 "Return a complete, self-contained HTML file with real working JS and CSS."
             ),
         },
-        {"role": "user", "content": f"{prompt}\n\nSOURCE INPUT:\n{context_text}"},
+        # todo is SOURCE INPUT: a keyword known to models that code starts?
+        {"role": "user", "content": f"{prompt}\n\nSOURCE INPUT:\n{src_text}"},
     ]
     start = time.perf_counter()
     if mode == "openai_client":
         openai_client = engine
+        # todo Completions / ChatCompletion migrate to Request / Response https://developers.openai.com/api/docs/guides/migrate-to-responses?api-mode=responses
+        # 'OpenAI.Chat.Completions.create('messages', model, flags) => <ChatCompletion>'.
+        #   'create(..)' sends a chat request to model server, and waits for 'response'.
+        # The 'response' from model server is returned by 'create(..)' as <ChatCompletion>.
+        # ChatCompletion contains 'choices' array, choice 0 contains
+        # 'message' from model. More precisely, model's generated answer message
+        # is in ChatCompletion.choices[0].message.content.
+        # Model may respond with multiple answers ordered by probability (hence choices).
         response = openai_client.chat.completions.create(  # type: ignore[attr-defined]
             model=MODEL_ID,
             messages=messages,
-            # todo all requests send same values. Make it per request
-            extra_body={"reasoning_effort": REASONING_EFFORT, "reasoning_budget": 33000},
+            # todo all requests send same values in extra_body. Make it per request
+            extra_body={"reasoning_effort": REASONING_EFFORT, "reasoning_budget": 1000},
             temperature=0.2,
         )
         content = response.choices[0].message.content or ""
@@ -131,7 +140,7 @@ def task_1_developer_dashboard(runtime: tuple[str, object]) -> dict:
         "single-file HTML app with working sidebar tabs, KPI cards, interactive SVG usage charts, "
         "date range toggles, recent deployments, searchable project table, and functional settings."
     )
-    html, tokens, elapsed = run_completion(runtime, prompt, src.read_text(encoding="utf-8"))
+    html, tokens, elapsed = create_req_wait_completion(runtime, prompt, src.read_text(encoding="utf-8"))
     out = OUTPUTS_DIR / "1_developer_dashboard.html"
     out.write_text(html, encoding="utf-8")
     return {"task": "Developer Dashboard", "deliverable": out.name, "tokens": tokens, "time": elapsed}
@@ -146,7 +155,7 @@ def task_2_screenshot_to_code(runtime: tuple[str, object]) -> dict:
         "Recreate the attached landing-page design as a working responsive single-file HTML page "
         "using semantic elements, CSS variables, and a toggle to compare the original reference."
     )
-    html, tokens, elapsed = run_completion(runtime, prompt, src.read_text(encoding="utf-8"))
+    html, tokens, elapsed = create_req_wait_completion(runtime, prompt, src.read_text(encoding="utf-8"))
     out = OUTPUTS_DIR / "2_screenshot_to_code.html"
     out.write_text(html, encoding="utf-8")
     return {"task": "Screenshot-to-Code", "deliverable": out.name, "tokens": tokens, "time": elapsed}
@@ -162,7 +171,7 @@ def task_3_finance_dashboard(runtime: tuple[str, object]) -> dict:
         "Validate rows, handle refunds separately, flag unusual expenses, detect recurring "
         "subscriptions with a live Keep/Revert/Cancel simulator, search/filter, and CSV export."
     )
-    html, tokens, elapsed = run_completion(runtime, prompt, src.read_text(encoding="utf-8"))
+    html, tokens, elapsed = create_req_wait_completion(runtime, prompt, src.read_text(encoding="utf-8"))
     out = OUTPUTS_DIR / "3_finance_dashboard.html"
     out.write_text(html, encoding="utf-8")
     return {"task": "271-Row Finance Dashboard", "deliverable": out.name, "tokens": tokens, "time": elapsed}
